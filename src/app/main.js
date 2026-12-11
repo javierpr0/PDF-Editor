@@ -590,16 +590,14 @@ for (const [btn, cls] of [['railToggle', 'show-rail'], ['sideToggle', 'show-side
 function syncLanguage() {
   applyStatic();
   buildTools();
-  const other = getLang() === 'en' ? 'es' : 'en';
-  $('langBtn').textContent = t('lang.code');
-  $('langBtn').lang = other;
+  document.querySelectorAll('.lang-opt').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === getLang())));
   if (app.doc.loaded) {
     app.panels.renderProps();
     app.panels.renderThumbs();
     if (!$('panel-inspect').hidden) app.panels.renderInspect();
   }
 }
-$('langBtn').addEventListener('click', () => setLang(getLang() === 'en' ? 'es' : 'en'));
+document.querySelectorAll('.lang-opt').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 onLangChange(syncLanguage);
 syncLanguage();
 

@@ -14,7 +14,8 @@
     "corpus": "node test/make-corpus.mjs",
     "test": "node test/i18n.test.mjs && node test/edit.test.mjs && node test/oracle.mjs test/corpus/*.pdf",
     "coverage": "node test/coverage.mjs",
-    "test:i18n": "node test/i18n.test.mjs"
+    "test:i18n": "node test/i18n.test.mjs",
+    "icons": "node scripts/icons.mjs"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",

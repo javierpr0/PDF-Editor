@@ -4,8 +4,7 @@
 
 const en = {
   'app.title': 'PDF Editor',
-  'lang.switchTo': 'Switch to Spanish',
-  'lang.code': 'ES',
+  'lang.group': 'Language',
 
   'tools.aria': 'Tools',
   'tool.select': 'Edit',
@@ -280,8 +279,7 @@ const en = {
 
 const es = {
   'app.title': 'Editor PDF',
-  'lang.switchTo': 'Cambiar a inglés',
-  'lang.code': 'EN',
+  'lang.group': 'Idioma',
 
   'tools.aria': 'Herramientas',
   'tool.select': 'Editar',

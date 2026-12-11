@@ -45,7 +45,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 12px; flex-wrap: wrap;
   background: var(--surface); border-bottom: 1px solid var(--line);
 }
-.brand { font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.brand { font-weight: 600; font-size: 15px; letter-spacing: -.01em; display: inline-flex; align-items: center; gap: 8px; }
+.brand .mark { width: 22px; height: 22px; flex: none; }
 .file-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .status { color: var(--muted); font-variant-numeric: tabular-nums; }
 .tools { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; justify-content: center; overflow-x: auto; scrollbar-width: none; }
@@ -227,3 +228,10 @@ details > div { padding: 0 2px 12px; }
 
 .picking, .picking * { cursor: crosshair !important; }
 .obj.redact.nofill { border: 1.5px dashed var(--danger); background: color-mix(in oklab, var(--danger) 10%, transparent); }
+
+/* selector de idioma: dos opciones visibles, la activa en negrita y a color pleno */
+.lang { display: inline-flex; align-items: center; gap: 2px; }
+.lang-opt { height: 32px; padding: 0 8px; border: 0; border-radius: var(--r); background: none; color: var(--muted); cursor: pointer; white-space: nowrap; font-size: 12px; }
+.lang-opt:hover { color: var(--text); }
+.lang-opt[aria-pressed="true"] { color: var(--text); font-weight: 600; }
+.lang-opt[aria-pressed="false"] { opacity: .75; }

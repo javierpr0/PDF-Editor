@@ -1,3 +1,5 @@
+<img src="assets/favicon.svg" alt="" width="64" height="64" align="right">
+
 # PDF Editor
 
 **English** | [Español](README.es.md)
