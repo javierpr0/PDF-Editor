@@ -4,6 +4,7 @@ import { PDFDocument } from 'pdf-lib';
 import { analyzeDocument } from '../core/analyze.js';
 import { inspectDocument } from '../core/inspect.js';
 import { EditSession } from '../core/edit.js';
+import { t } from './i18n.js';
 
 const base = new URL('../../vendor/pdfjs/', import.meta.url).href;
 pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
@@ -34,11 +35,11 @@ export class DocController extends EventTarget {
     this.history = [];
     this.hIndex = -1;
     this.readOnly = false;
-    this.readOnlyReason = '';
     this.rev = 0;
   }
 
   get loaded() { return !!this.pdfDoc; }
+  get readOnlyReason() { return this.readOnly ? t('doc.encrypted') : ''; }
   get pageCount() { return this.pdfPages.length; }
 
   async open(bytes, name) {
@@ -51,13 +52,12 @@ export class DocController extends EventTarget {
     } catch (e) {
       if (/encrypted/i.test(e.message)) {
         this.readOnly = true;
-        this.readOnlyReason = 'El PDF está cifrado: se puede ver pero no editar.';
         this.lib = null;
-      } else throw new Error('No se pudo leer el PDF: ' + e.message);
+      } else throw new Error(t('doc.readFail', { error: e.message }));
     }
     await this._loadViewer();
     if (this.lib) this._analyze();
-    this.history = [this._snapshot('Abrir')];
+    this.history = [this._snapshot('Open')];
     this.hIndex = 0;
     this.emit('open');
   }
@@ -110,7 +110,7 @@ export class DocController extends EventTarget {
 
   async mutate(label, fn, sessionOpts = {}) {
     return this._serial(async () => {
-      if (this.readOnly || !this.lib) throw new Error(this.readOnlyReason || 'El documento es de solo lectura');
+      if (this.readOnly || !this.lib) throw new Error(this.readOnlyReason || t('doc.readOnly'));
       const session = new EditSession(this.lib, this.analysis, { customFont: (f, t, forced) => this._customFont(f, t, forced), ...sessionOpts });
       const result = await fn(session, this.analysis, this.lib);
       await session.commit();
@@ -122,7 +122,7 @@ export class DocController extends EventTarget {
   /** Cambios directos sobre pdf-lib (páginas, formularios, metadatos). */
   async mutateLib(label, fn) {
     return this._serial(async () => {
-      if (this.readOnly || !this.lib) throw new Error(this.readOnlyReason || 'El documento es de solo lectura');
+      if (this.readOnly || !this.lib) throw new Error(this.readOnlyReason || t('doc.readOnly'));
       const result = await fn(this.lib);
       await this._persist(label);
       return result;

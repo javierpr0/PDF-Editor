@@ -7,6 +7,7 @@ import {
   LineCapStyle, LineJoinStyle, setGraphicsState,
 } from 'pdf-lib';
 import { Encodings } from '@pdf-lib/standard-fonts';
+import { t } from './i18n.js';
 
 export const FONT_CSS = {
   Helvetica: '"Helvetica Neue", Helvetica, Arial, sans-serif',
@@ -29,7 +30,7 @@ export const newId = () => `o${Date.now().toString(36)}${seq++}`;
 export function createObject(type, page, x, y, w = 0, h = 0, extra = {}) {
   const base = { id: newId(), type, page, x, y, w, h };
   const defaults = {
-    text: { text: 'Texto', size: 14, color: '#111111', font: 'Helvetica', bold: false, italic: false },
+    text: { text: t('obj.defaultText'), size: 14, color: '#111111', font: 'Helvetica', bold: false, italic: false },
     rect: { stroke: '#d00000', fill: '', width: 2, opacity: 1 },
     ellipse: { stroke: '#d00000', fill: '', width: 2, opacity: 1 },
     line: { stroke: '#d00000', width: 2, p1: [0, 0], p2: [w, h], opacity: 1 },
@@ -148,10 +149,10 @@ export function buildObjectEl(o, z, assets) {
       break;
     }
     case 'link': {
-      const t = document.createElement('span');
-      t.className = 'tag';
-      t.textContent = 'Enlace';
-      el.appendChild(t);
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = t('obj.linkTag');
+      el.appendChild(tag);
       break;
     }
     default: break;
@@ -249,7 +250,7 @@ export async function bakeObjects(lib, items, assets, viewports, customFonts = [
           const [px, py] = cp(o.x, baseY);
           page.drawText(t, { x: px, y: py, size: o.size, font, color, rotate: degrees(rot) });
         });
-        if (lossy) warnings.push('Algunos caracteres del texto añadido no existen en la fuente estándar y se cambiaron por "?". Carga una fuente TTF o OTF para incluirlos.');
+        if (lossy) warnings.push(t('bake.lossy'));
         break;
       }
       case 'image': {
@@ -313,7 +314,7 @@ export async function bakeObjects(lib, items, assets, viewports, customFonts = [
         if (o.fill) page.drawRectangle({ x: rx, y: ry, width: rw, height: rh, color: rgb(...hexToRgb(o.fill)) });
         break;
       case 'link': {
-        if (!/^(https?:|mailto:|tel:)/i.test(o.url || '')) { warnings.push('Un enlace con dirección no válida no se incluyó.'); break; }
+        if (!/^(https?:|mailto:|tel:)/i.test(o.url || '')) { warnings.push(t('bake.badLink')); break; }
         const ctx = lib.context;
         const annot = ctx.obj({
           Type: 'Annot', Subtype: 'Link', Rect: [rx, ry, rx + rw, ry + rh], Border: [0, 0, 0],

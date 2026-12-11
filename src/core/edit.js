@@ -7,7 +7,7 @@ import {
 import { applyEdits, toHex, num } from './tokenizer.js';
 import { Encodings } from '@pdf-lib/standard-fonts';
 import { standardFamily, standardFontName } from './fonts.js';
-import { N, PDFDict, PDFArray, PDFRef, dget, invert, multiply } from './pdfutil.js';
+import { N, PDFDict, PDFArray, PDFRef, dget, invert, multiply, msg } from './pdfutil.js';
 
 const canWinAnsi = (text) => [...text].every((ch) => Encodings.WinAnsi.canEncodeUnicodeCodePoint(ch.codePointAt(0)));
 
@@ -65,7 +65,7 @@ export class EditSession {
    * reescribe el operador original. En otro caso quita el original y dibuja encima.
    */
   async restyleLine(line, { text = line.text, dx = 0, dy = 0, color = null, size = null, font = null } = {}) {
-    if (!line.editable) throw new Error(line.reason || 'Línea no editable');
+    if (!line.editable) throw Object.assign(new Error('Line is not editable'), { msg: line.reason || msg('err.notEditable') });
     const textChanged = text !== line.text;
     const moved = dx !== 0 || dy !== 0;
     const restyled = !!color || !!size || !!font;
@@ -78,7 +78,7 @@ export class EditSession {
       for (const s of line.segs.slice(1)) this._blankSeg(s);
       const w = line.font.widthOfText(text);
       if (w !== null && w * line.segs[0].sizeEff > line.width * 1.02 + 1) {
-        warnings.push('El texto nuevo es más ancho que el original y puede pisar lo que sigue.');
+        warnings.push(msg('warn.wider'));
       }
       return { mode: 'in-place', warnings };
     }
@@ -122,11 +122,11 @@ export class EditSession {
 
     // Fuente sustituta
     const sub = await this._substitute(line.font, text, font);
-    if (sub.lossy) warnings.push(`Se reemplazaron caracteres que la fuente "${sub.name}" no tiene.`);
+    if (sub.lossy) warnings.push(msg('warn.lossy', { name: sub.name }));
     this.appends.push({
       kind: 'pdffont', page: line.page, pdfFont: sub.pdfFont, text: sub.text, size: fontSize, matrix, fill, Th: first.Th, rise: first.rise,
     });
-    warnings.push(`Se usó ${sub.name} porque la fuente original no tiene todos los caracteres.`);
+    warnings.push(msg('warn.substituted', { name: sub.name }));
     return { mode: 'substituted', warnings, substitute: sub.name };
   }
 

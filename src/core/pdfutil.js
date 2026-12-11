@@ -8,6 +8,9 @@ export { PDFName, PDFDict, PDFArray, PDFNumber, PDFStream, PDFRawStream, PDFRef,
 
 export const N = (s) => PDFName.of(s);
 
+/** Mensaje traducible: la interfaz lo resuelve con tr(). El motor no conoce los idiomas. */
+export const msg = (k, p) => ({ k, p });
+
 /** Resuelve referencias hasta llegar a un objeto directo. */
 export function resolve(ctx, obj) {
   let guard = 0;

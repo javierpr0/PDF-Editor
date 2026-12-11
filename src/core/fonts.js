@@ -3,7 +3,7 @@
 import { Font, Encodings } from '@pdf-lib/standard-fonts';
 import { tokenize } from './tokenizer.js';
 import {
-  PDFDict, PDFArray, PDFName, PDFStream, dget, dname, dnum, numOf, nameOf, streamBytes, resolve,
+  PDFDict, PDFArray, PDFName, PDFStream, dget, dname, dnum, numOf, nameOf, streamBytes, resolve, msg,
 } from './pdfutil.js';
 
 // ---------- CMap ToUnicode ----------
@@ -154,7 +154,7 @@ export function loadFont(ctx, fontObj) {
 
   if (subtype === 'Type3') {
     font.readonly = true;
-    font.reason = 'Fuente Type3 (glifos dibujados), no editable';
+    font.reason = msg('reason.type3');
   }
 
   if (composite) {
@@ -162,7 +162,7 @@ export function loadFont(ctx, fontObj) {
     const encName = nameOf(enc);
     if (encName !== 'Identity-H') {
       font.readonly = true;
-      font.reason = encName ? `Codificación ${encName} no soportada para edición` : 'CMap embebido no soportado para edición';
+      font.reason = encName ? msg('reason.encoding', { enc: encName }) : msg('reason.cmap');
     }
     const dw = dnum(ctx, descDict, 'DW') ?? 1000;
     const widths = new Map();

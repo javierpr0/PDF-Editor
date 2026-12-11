@@ -5,14 +5,15 @@ import { Viewer } from './viewer.js';
 import { Panels } from './panels.js';
 import { icon } from './icons.js';
 import { h, safeUrl } from './dom.js';
+import { t, tr, getLang, setLang, onLangChange, applyStatic } from './i18n.js';
 import { createObject, bakeObjects, pdfRect, newId } from './objects.js';
 import { analyzeDocument } from '../core/analyze.js';
 import { EditSession, redactAnnotations } from '../core/edit.js';
 
+// [id, atajo]: las etiquetas salen del diccionario (tool.<id>) y los atajos son los mismos en todos los idiomas
 const TOOLS = [
-  ['select', 'Editar', 'V'], ['text', 'Texto', 'T'], ['image', 'Imagen', 'I'], ['sign', 'Firmar', 'S'],
-  ['draw', 'Dibujar', 'D'], ['rect', 'Rectángulo', 'R'], ['ellipse', 'Elipse', 'O'], ['line', 'Línea', 'L'], ['arrow', 'Flecha', 'A'],
-  ['highlight', 'Resaltar', 'H'], ['whiteout', 'Tapar', 'W'], ['redact', 'Censurar', 'X'], ['link', 'Enlace', 'K'],
+  ['select', 'V'], ['text', 'T'], ['image', 'I'], ['sign', 'S'], ['draw', 'D'], ['rect', 'R'], ['ellipse', 'O'],
+  ['line', 'L'], ['arrow', 'A'], ['highlight', 'H'], ['whiteout', 'W'], ['redact', 'X'], ['link', 'K'],
 ];
 
 const store = { items: [], assets: new Map() };
@@ -28,17 +29,17 @@ const $ = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------- avisos y utilidades
 let toastTimer;
-app.toast = (msg, ms = 4200) => {
-  const t = $('toast');
-  t.textContent = msg;
-  t.hidden = false;
+app.toast = (message, ms = 4200) => {
+  const el = $('toast');
+  el.textContent = tr(message);
+  el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+  toastTimer = setTimeout(() => { el.hidden = true; }, ms);
 };
-const fail = (e) => { console.error(e); app.toast(e?.message || String(e), 6000); };
-const busy = (on, msg = 'Aplicando cambio') => {
+const fail = (e) => { console.error(e); app.toast(e?.msg ? tr(e.msg) : e?.message || String(e), 6000); };
+const busy = (on, label = t('status.applying')) => {
   document.body.style.cursor = on ? 'progress' : '';
-  $('status').textContent = on ? `${msg}...` : '';
+  $('status').textContent = on ? `${label}...` : '';
 };
 
 function modal(title, body, actions) {
@@ -56,26 +57,30 @@ function modal(title, body, actions) {
 const toolsEl = $('tools');
 // grupos: editar | insertar | dibujo | marcado | enlace
 const GROUP_END = new Set(['select', 'sign', 'arrow', 'redact']);
-for (const [id, label, key] of TOOLS) {
-  const b = h('button', { class: 'tool', dataset: { tool: id }, title: `${label} (${key})`, innerHTML: icon(id === 'sign' ? 'sign' : id) + `<span>${label}</span>` });
-  b.addEventListener('click', () => app.setTool(id));
-  toolsEl.append(b);
-  if (GROUP_END.has(id)) toolsEl.append(h('span', { class: 'tsep', 'aria-hidden': 'true' }));
+function buildTools() {
+  toolsEl.textContent = '';
+  for (const [id, key] of TOOLS) {
+    const label = t(`tool.${id}`);
+    const b = h('button', { class: `tool${app.tool === id ? ' on' : ''}`, dataset: { tool: id }, title: `${label} (${key})` }, h('span', { class: 'ico', innerHTML: icon(id) }), h('span', {}, label));
+    b.addEventListener('click', () => app.setTool(id));
+    toolsEl.append(b);
+    if (GROUP_END.has(id)) toolsEl.append(h('span', { class: 'tsep', 'aria-hidden': 'true' }));
+  }
 }
 $('undo').innerHTML = icon('undo');
 $('redo').innerHTML = icon('redo');
 
-app.setTool = (t) => {
-  if (t !== 'select' && !app.doc.loaded) { app.toast('Abre un PDF primero'); return; }
-  if (t !== 'select' && app.doc.readOnly) { app.toast(app.doc.readOnlyReason); return; }
+app.setTool = (tool) => {
+  if (tool !== 'select' && !app.doc.loaded) { app.toast(t('toast.openFirst')); return; }
+  if (tool !== 'select' && app.doc.readOnly) { app.toast(app.doc.readOnlyReason); return; }
   app.viewer.closeEditor(true);
-  app.tool = t;
-  toolsEl.querySelectorAll('.tool').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
+  app.tool = tool;
+  toolsEl.querySelectorAll('.tool').forEach((b) => b.classList.toggle('on', b.dataset.tool === tool));
   app.viewer.updateToolClass();
-  if (t === 'image') pickImage();
-  if (t === 'sign') openSignature();
-  if (t === 'highlight') app.toast('Arrastra sobre el texto que quieres resaltar');
-  if (t === 'redact') app.toast('Arrastra sobre lo que quieres censurar. Al descargar se elimina el contenido cubierto.');
+  if (tool === 'image') pickImage();
+  if (tool === 'sign') openSignature();
+  if (tool === 'highlight') app.toast(t('toast.highlight'));
+  if (tool === 'redact') app.toast(t('toast.redact'));
 };
 
 app.select = (sel) => {
@@ -87,7 +92,7 @@ app.select = (sel) => {
 
 app.pickColor = (cb) => {
   app.viewer.startPick(cb);
-  app.toast('Haz clic en la página para tomar ese color. Esc cancela.');
+  app.toast(t('toast.pick'));
 };
 
 app.setShowDetect = (on) => {
@@ -116,13 +121,13 @@ app.focusImage = (page, idx) => {
 // ---------------------------------------------------------------- abrir
 async function openFile(file) {
   if (!file) return;
-  if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { app.toast('Ese archivo no es un PDF'); return; }
-  busy(true, 'Abriendo');
+  if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { app.toast(t('toast.notPdf')); return; }
+  busy(true, t('status.opening'));
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     await app.doc.open(bytes, file.name);
   } catch (e) {
-    if (e?.name === 'PasswordException') fail(new Error('El PDF pide contraseña para abrirse. Quita la contraseña y vuelve a intentarlo.'));
+    if (e?.name === 'PasswordException') fail(new Error(t('toast.password')));
     else fail(e);
   } finally { busy(false); }
 }
@@ -157,7 +162,7 @@ app.doc.addEventListener('open', () => {
   app.panels.renderThumbs();
   if (app.doc.readOnly) app.toast(app.doc.readOnlyReason, 7000);
   else if (app.doc.analysis.pages.every((p) => !p.lines.length) && app.doc.analysis.pages.some((p) => p.images.length)) {
-    app.toast('Este PDF parece un escaneo: no tiene texto que editar. Puedes añadir texto, imágenes y marcas.', 7000);
+    app.toast(t('toast.scan'), 7000);
   }
 });
 app.doc.addEventListener('change', (ev) => {
@@ -191,16 +196,16 @@ $('saveBtn').addEventListener('click', () => downloadPdf().catch(fail));
 const reportEdit = (res) => {
   if (!res) return;
   const parts = [];
-  if (res.mode === 'in-place') parts.push('Texto cambiado con la fuente original.');
-  if (res.mode === 'substituted') parts.push(`Se usó ${res.substitute} porque la fuente original no incluye algún carácter.`);
-  for (const w of res.warnings || []) if (!parts.includes(w) && res.mode !== 'substituted') parts.push(w);
+  if (res.mode === 'in-place') parts.push(t('edit.inPlace'));
+  if (res.mode === 'substituted') parts.push(t('edit.substituted', { font: res.substitute }));
+  for (const w of res.warnings || []) if (w.k !== 'warn.substituted') parts.push(tr(w));
   if (parts.length) app.toast(parts.join(' '), 6000);
 };
 
 app.applyLineText = async (line, text) => {
   busy(true);
   try {
-    const res = await app.doc.mutate('Editar texto', (s) => s.setLineText(line, text));
+    const res = await app.doc.mutate('Edit text', (s) => s.setLineText(line, text));
     reportEdit(res);
   } catch (e) { fail(e); } finally { busy(false); }
 };
@@ -210,28 +215,28 @@ app.restyleLine = async (line, opts) => {
     const o = {};
     if (opts.size && Math.abs(opts.size - line.size) > 0.01) o.size = opts.size;
     if (opts.color) o.color = opts.color;
-    reportEdit(await app.doc.mutate('Cambiar estilo', (s) => s.restyleLine(line, o)));
+    reportEdit(await app.doc.mutate('Change style', (s) => s.restyleLine(line, o)));
   } catch (e) { fail(e); } finally { busy(false); }
 };
 app.moveLine = async (line, dx, dy) => {
   busy(true);
-  try { reportEdit(await app.doc.mutate('Mover texto', (s) => s.restyleLine(line, { dx, dy }))); } catch (e) { fail(e); } finally { busy(false); }
+  try { reportEdit(await app.doc.mutate('Move text', (s) => s.restyleLine(line, { dx, dy }))); } catch (e) { fail(e); } finally { busy(false); }
 };
 app.deleteLine = async (line) => {
-  try { await app.doc.mutate('Borrar texto', (s) => s.deleteLine(line)); } catch (e) { fail(e); }
+  try { await app.doc.mutate('Delete text', (s) => s.deleteLine(line)); } catch (e) { fail(e); }
 };
 
 // ---------------------------------------------------------------- imágenes y vectores existentes
 app.moveImage = async (page, idx, matrix) => {
   try {
-    await app.doc.mutate('Mover imagen', (s, an) => s.placeImage(an.pages[page].images[idx], matrix));
+    await app.doc.mutate('Move image', (s, an) => s.placeImage(an.pages[page].images[idx], matrix));
   } catch (e) { fail(e); }
 };
 app.deleteImage = async (sel) => {
-  try { await app.doc.mutate('Eliminar imagen', (s, an) => s.deleteImage(an.pages[sel.page].images[sel.idx])); } catch (e) { fail(e); }
+  try { await app.doc.mutate('Delete image', (s, an) => s.deleteImage(an.pages[sel.page].images[sel.idx])); } catch (e) { fail(e); }
 };
 app.deletePath = async (sel) => {
-  try { await app.doc.mutate('Eliminar forma', (s, an) => s.deletePath(an.pages[sel.page].paths[sel.idx])); } catch (e) { fail(e); }
+  try { await app.doc.mutate('Delete shape', (s, an) => s.deletePath(an.pages[sel.page].paths[sel.idx])); } catch (e) { fail(e); }
 };
 app.replaceImage = (sel) => {
   const input = $('imageInput');
@@ -245,9 +250,9 @@ app.replaceImage = (sel) => {
       const [x0, y0] = vp.convertToViewportPoint(im.bbox[0], im.bbox[3]);
       const [x1, y1] = vp.convertToViewportPoint(im.bbox[2], im.bbox[1]);
       const asset = await loadAsset(f);
-      await app.doc.mutate('Reemplazar imagen', (s, an) => s.deleteImage(an.pages[sel.page].images[sel.idx]));
+      await app.doc.mutate('Replace image', (s, an) => s.deleteImage(an.pages[sel.page].images[sel.idx]));
       const o = createObject('image', sel.page, Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0), { assetId: asset });
-      app.addObject(o, 'Reemplazar imagen');
+      app.addObject(o, 'Replace image');
     } catch (e) { fail(e); }
   };
   input.click();
@@ -256,37 +261,37 @@ app.replaceImage = (sel) => {
 // ---------------------------------------------------------------- formularios
 app.setField = async (name, kind, value) => {
   try {
-    await app.doc.mutateLib('Rellenar campo', (lib) => {
+    await app.doc.mutateLib('Fill field', (lib) => {
       const form = lib.getForm();
       if (kind === 'text') form.getTextField(name).setText(value);
       else if (kind === 'check') { const c = form.getCheckBox(name); if (value) c.check(); else c.uncheck(); }
       else if (kind === 'select') { const f = form.getField(name); f.select(value); }
       else if (kind === 'radio') form.getRadioGroup(name).select(value);
     });
-  } catch (e) { fail(new Error(`No se pudo escribir el campo "${name}": ${e.message}`)); }
+  } catch (e) { fail(new Error(t('toast.fieldError', { name, error: e.message }))); }
 };
 
 // ---------------------------------------------------------------- metadatos
 app.setMetadata = async (info) => {
   try {
-    await app.doc.mutateLib('Metadatos', (lib) => {
+    await app.doc.mutateLib('Metadata', (lib) => {
       lib.setTitle(info.Title || '');
       lib.setAuthor(info.Author || '');
       lib.setSubject(info.Subject || '');
       lib.setKeywords(info.Keywords ? info.Keywords.split(/[,;]\s*/) : []);
     });
     app.panels.showTab('inspect');
-    app.toast('Metadatos guardados en el documento');
+    app.toast(t('toast.metaSaved'));
   } catch (e) { fail(e); }
 };
 
 // ---------------------------------------------------------------- páginas
 async function flattenObjects() {
   if (!store.items.length) return;
-  app.toast('Los objetos añadidos se incorporaron al PDF antes de reorganizar las páginas.', 5000);
+  app.toast(t('toast.flattened'), 5000);
   const items = store.items.slice();
   store.items.length = 0;
-  await app.doc.mutateLib('Incorporar objetos', (lib) => bakeInto(lib, items));
+  await app.doc.mutateLib('Merge objects', (lib) => bakeInto(lib, items));
 }
 async function bakeInto(lib, items) {
   const reds = items.filter((o) => o.type === 'redact');
@@ -308,7 +313,7 @@ app.insertBlank = async () => {
   try {
     await flattenObjects();
     const at = Math.min(app.doc.pageCount, app.viewer.current + 1);
-    await app.doc.mutateLib('Página en blanco', (lib) => {
+    await app.doc.mutateLib('Blank page', (lib) => {
       const ref = lib.getPage(Math.min(app.viewer.current, lib.getPageCount() - 1)).getSize();
       lib.insertPage(at, [ref.width, ref.height]);
     });
@@ -323,41 +328,41 @@ app.mergeInput = () => {
     try {
       await flattenObjects();
       const other = await PDFDocument.load(new Uint8Array(await f.arrayBuffer()), { updateMetadata: false });
-      await app.doc.mutateLib('Unir PDF', async (lib) => {
+      await app.doc.mutateLib('Merge PDF', async (lib) => {
         const pages = await lib.copyPages(other, other.getPageIndices());
         pages.forEach((p) => lib.addPage(p));
       });
-      app.toast(`Se agregaron ${other.getPageCount()} páginas al final`);
-    } catch (e) { fail(new Error(/encrypted/i.test(e.message) ? 'Ese PDF está cifrado y no se puede unir' : e.message)); }
+      app.toast(t('toast.merged', { n: other.getPageCount() }));
+    } catch (e) { fail(new Error(/encrypted/i.test(e.message) ? t('toast.mergeEncrypted') : e.message)); }
   };
   input.click();
 };
 app.rotatePage = async (i) => {
   try {
     await flattenObjects();
-    await app.doc.mutateLib('Girar página', (lib) => { const p = lib.getPage(i); p.setRotation(degrees((p.getRotation().angle + 90) % 360)); });
+    await app.doc.mutateLib('Rotate page', (lib) => { const p = lib.getPage(i); p.setRotation(degrees((p.getRotation().angle + 90) % 360)); });
   } catch (e) { fail(e); }
 };
 app.duplicatePage = async (i) => {
   try {
     await flattenObjects();
-    await app.doc.mutateLib('Duplicar página', async (lib) => {
+    await app.doc.mutateLib('Duplicate page', async (lib) => {
       const [copy] = await lib.copyPages(lib, [i]);
       lib.insertPage(i + 1, copy);
     });
   } catch (e) { fail(e); }
 };
 app.deletePage = async (i) => {
-  if (app.doc.pageCount < 2) { app.toast('Un PDF necesita al menos una página'); return; }
+  if (app.doc.pageCount < 2) { app.toast(t('toast.minPage')); return; }
   try {
     await flattenObjects();
-    await app.doc.mutateLib('Eliminar página', (lib) => lib.removePage(i));
+    await app.doc.mutateLib('Delete page', (lib) => lib.removePage(i));
   } catch (e) { fail(e); }
 };
 app.movePage = async (from, to) => {
   try {
     await flattenObjects();
-    await app.doc.mutateLib('Mover página', (lib) => {
+    await app.doc.mutateLib('Move page', (lib) => {
       const p = lib.getPage(from);
       lib.removePage(from);
       lib.insertPage(to, p);
@@ -379,7 +384,7 @@ app.deleteObject = (id) => {
   const page = store.items[k].page;
   store.items.splice(k, 1);
   app.sel = null;
-  app.doc.pushObjectsState('Eliminar objeto');
+  app.doc.pushObjectsState('Delete object');
   app.viewer.buildOverlay(page);
   app.panels.renderProps();
 };
@@ -389,14 +394,14 @@ app.duplicateObject = (id) => {
   const c = structuredClone(o);
   c.id = newId();
   c.x += 12; c.y += 12;
-  app.addObject(c, 'Duplicar objeto');
+  app.addObject(c, 'Duplicate object');
 };
 app.reorderObject = (id, dir) => {
   const k = store.items.findIndex((o) => o.id === id);
   if (k < 0) return;
   const [o] = store.items.splice(k, 1);
   store.items.splice(dir > 0 ? store.items.length : 0, 0, o);
-  app.doc.pushObjectsState('Reordenar');
+  app.doc.pushObjectsState('Reorder');
   app.viewer.buildOverlay(o.page);
   app.viewer.showObjHandles();
 };
@@ -404,9 +409,9 @@ app.reorderObject = (id, dir) => {
 async function loadAsset(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const mime = bytes[0] === 0x89 ? 'image/png' : bytes[0] === 0xff ? 'image/jpeg' : null;
-  if (!mime) throw new Error('Solo se admiten imágenes PNG o JPEG');
+  if (!mime) throw new Error(t('toast.pngJpeg'));
   const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-  const dim = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => rej(new Error('No se pudo leer la imagen')); im.src = url; });
+  const dim = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => rej(new Error(t('toast.imgUnreadable'))); im.src = url; });
   const id = newId();
   store.assets.set(id, { bytes, mime, url, w: dim[0], h: dim[1] });
   return id;
@@ -419,32 +424,32 @@ function pickImage() {
     if (!f) { app.setTool('select'); return; }
     try {
       app.pendingAsset = await loadAsset(f);
-      app.toast('Haz clic en la página donde quieres colocar la imagen');
+      app.toast(t('toast.placeImage'));
     } catch (e) { fail(e); app.setTool('select'); }
   };
   input.oncancel = () => { if (!app.pendingAsset) app.setTool('select'); };
   input.click();
 }
 app.placeAsset = (page, x, y, kind) => {
-  if (!app.pendingAsset) { app.toast(kind === 'sign' ? 'Dibuja primero tu firma' : 'Elige primero una imagen'); return; }
+  if (!app.pendingAsset) { app.toast(kind === 'sign' ? t('toast.drawSignature') : t('toast.chooseImage')); return; }
   const a = store.assets.get(app.pendingAsset);
   const maxW = kind === 'sign' ? 160 : 300;
   const w = Math.min(maxW, a.w), hgt = w * (a.h / a.w);
   const o = createObject('image', page, x - w / 2, y - hgt / 2, w, hgt, { assetId: app.pendingAsset });
   app.pendingAsset = null;
   app.setTool('select');
-  app.addObject(o, kind === 'sign' ? 'Añadir firma' : 'Añadir imagen');
+  app.addObject(o, kind === 'sign' ? 'Add signature' : 'Add image');
 };
 
 app.askLinkUrl = (o) => {
   const inp = h('input', { type: 'text', class: 'inp', value: 'https://', style: { width: '100%' } });
-  const close = modal('Dirección del enlace', h('div', {}, h('p', { class: 'muted' }, 'El área marcada abrirá esta dirección al hacer clic en el PDF.'), inp), [
-    { label: 'Cancelar', run: (c) => { c(); app.setTool('select'); } },
-    { label: 'Crear enlace', primary: true, run: (c) => {
-      if (!safeUrl(inp.value)) { app.toast('Escribe una dirección que empiece por https://, http://, mailto: o tel:'); return; }
+  const close = modal(t('modal.link.title'), h('div', {}, h('p', { class: 'muted' }, t('modal.link.body')), inp), [
+    { label: t('common.cancel'), run: (c) => { c(); app.setTool('select'); } },
+    { label: t('modal.link.create'), primary: true, run: (c) => {
+      if (!safeUrl(inp.value)) { app.toast(t('modal.link.invalid')); return; }
       o.url = inp.value;
       c();
-      app.addObject(o, 'Añadir enlace');
+      app.addObject(o, 'Add link');
       app.setTool('select');
     } },
   ]);
@@ -462,15 +467,15 @@ function openSignature() {
   canvas.addEventListener('pointerdown', (e) => { drawing = true; any = true; canvas.setPointerCapture(e.pointerId); const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.1, y); ctx.stroke(); });
   canvas.addEventListener('pointermove', (e) => { if (!drawing) return; const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); });
   canvas.addEventListener('pointerup', () => { drawing = false; });
-  modal('Dibuja tu firma', h('div', {}, h('p', { class: 'muted' }, 'Usa el ratón, el dedo o un lápiz. La firma queda como imagen sobre la página; no es una firma digital con certificado.'), canvas), [
-    { label: 'Borrar', run: () => { ctx.clearRect(0, 0, canvas.width, canvas.height); any = false; } },
-    { label: 'Cancelar', run: (c) => { c(); app.setTool('select'); } },
-    { label: 'Usar firma', primary: true, run: async (c) => {
-      if (!any) { app.toast('Dibuja la firma primero'); return; }
+  modal(t('modal.sign.title'), h('div', {}, h('p', { class: 'muted' }, t('modal.sign.body')), canvas), [
+    { label: t('modal.sign.clear'), run: () => { ctx.clearRect(0, 0, canvas.width, canvas.height); any = false; } },
+    { label: t('common.cancel'), run: (c) => { c(); app.setTool('select'); } },
+    { label: t('modal.sign.use'), primary: true, run: async (c) => {
+      if (!any) { app.toast(t('toast.drawSignature')); return; }
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
       c();
-      app.pendingAsset = await loadAsset(new File([blob], 'firma.png', { type: 'image/png' }));
-      app.toast('Haz clic en la página donde va la firma');
+      app.pendingAsset = await loadAsset(new File([blob], 'signature.png', { type: 'image/png' }));
+      app.toast(t('toast.placeSignature'));
     } },
   ]);
 }
@@ -482,10 +487,10 @@ async function registerFont(name, bytes) {
     const ff = new FontFace(name, bytes.slice().buffer);
     await ff.load();
     document.fonts.add(ff);
-  } catch { app.toast(`El navegador no pudo leer la fuente ${name}`); return; }
+  } catch { app.toast(t('toast.fontUnreadable', { name })); return; }
   app.doc.customFonts.push({ id, name, bytes });
   app.panels.renderProps();
-  app.toast(`Fuente ${name} disponible para textos nuevos`);
+  app.toast(t('toast.fontReady', { name }));
 }
 app.pickFont = () => {
   const input = $('fontInput');
@@ -501,9 +506,9 @@ app.pickLocalFonts = async () => {
     const list = await window.queryLocalFonts();
     const families = [...new Set(list.map((f) => f.family))].sort();
     const sel = h('select', { size: 12, style: { width: '100%' } }, families.map((f) => h('option', { value: f }, f)));
-    modal('Fuentes del sistema', h('div', {}, h('p', { class: 'muted' }, 'La fuente se lee de tu equipo y se queda en este navegador.'), sel), [
-      { label: 'Cancelar', run: (c) => c() },
-      { label: 'Usar fuente', primary: true, run: async (c) => {
+    modal(t('modal.fonts.title'), h('div', {}, h('p', { class: 'muted' }, t('modal.fonts.body')), sel), [
+      { label: t('common.cancel'), run: (c) => c() },
+      { label: t('modal.fonts.use'), primary: true, run: async (c) => {
         const f = list.find((x) => x.family === sel.value && /regular|normal/i.test(x.style)) || list.find((x) => x.family === sel.value);
         c();
         if (!f) return;
@@ -511,29 +516,29 @@ app.pickLocalFonts = async () => {
         await registerFont(f.family, new Uint8Array(await blob.arrayBuffer()));
       } },
     ]);
-  } catch (e) { fail(new Error('El navegador no dio acceso a las fuentes del sistema. Carga un archivo TTF u OTF.')); }
+  } catch (e) { fail(new Error(t('toast.fontsDenied'))); }
 };
 
 // ---------------------------------------------------------------- descargar
 async function exportBytes() {
   if (!store.items.length) return app.doc.bytes;
-  if (!app.doc.lib) throw new Error('Este PDF es de solo lectura');
+  if (!app.doc.lib) throw new Error(t('doc.readOnly'));
   const copy = await PDFDocument.load(app.doc.bytes, { updateMetadata: false });
   await bakeInto(copy, store.items);
   return copy.save({ useObjectStreams: false });
 }
 async function downloadPdf() {
-  busy(true, 'Preparando el PDF');
+  busy(true, t('status.preparing'));
   try {
     const bytes = await exportBytes();
-    const name = app.doc.name.replace(/\.pdf$/i, '') + '-editado.pdf';
+    const name = app.doc.name.replace(/\.pdf$/i, '') + t('download.suffix');
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     const a = h('a', { href: url, download: name });
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    app.toast(`Descargado: ${name}`);
+    app.toast(t('toast.downloaded', { name }));
   } finally { busy(false); }
 }
 app.exportBytes = exportBytes;
@@ -580,6 +585,23 @@ for (const [btn, cls] of [['railToggle', 'show-rail'], ['sideToggle', 'show-side
     $('sideToggle').setAttribute('aria-expanded', String(shell.classList.contains('show-side')));
   });
 }
+
+// ---------------------------------------------------------------- idioma
+function syncLanguage() {
+  applyStatic();
+  buildTools();
+  const other = getLang() === 'en' ? 'es' : 'en';
+  $('langBtn').textContent = t('lang.code');
+  $('langBtn').lang = other;
+  if (app.doc.loaded) {
+    app.panels.renderProps();
+    app.panels.renderThumbs();
+    if (!$('panel-inspect').hidden) app.panels.renderInspect();
+  }
+}
+$('langBtn').addEventListener('click', () => setLang(getLang() === 'en' ? 'es' : 'en'));
+onLangChange(syncLanguage);
+syncLanguage();
 
 window.addEventListener('resize', () => { if (app.doc.loaded && app.viewer.zoom === 0) app.viewer.fitWidth(); });
 if (/^(localhost|127\.0\.0\.1|.*\.test)$/.test(location.hostname)) window.app = app; // solo para depurar en desarrollo

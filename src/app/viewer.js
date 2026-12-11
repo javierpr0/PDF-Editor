@@ -1,5 +1,6 @@
 // Visor: render de páginas con pdf.js y capas interactivas (texto detectado, imágenes, campos, objetos añadidos).
 import { createObject, buildObjectEl, setBox, refit } from './objects.js';
+import { t, tr } from './i18n.js';
 
 const DRAW_TOOLS = new Set(['rect', 'ellipse', 'line', 'arrow', 'draw', 'highlight', 'whiteout', 'redact', 'link', 'text', 'image', 'sign']);
 const MAX_RENDERED = 10;
@@ -194,14 +195,14 @@ export class Viewer {
         const h = this._rectHit(vp, im.bbox, 'image');
         h.dataset.k = k;
         if (area(im) > 0.85 * (vp.width / vp.scale) * (vp.height / vp.scale)) h.classList.add('bg'); // fondo de página: no captura clics salvo en modo detección
-        h.title = 'Imagen';
+        h.title = t('img.hit');
         if (sel?.kind === 'image' && sel.page === i && sel.idx === k) h.classList.add('sel');
         h.addEventListener('pointerdown', (ev) => this._imageDown(ev, i, k, h));
         ov.appendChild(h);
       });
       an.paths.forEach((pa, k) => {
         const h = this._rectHit(vp, pa.bbox, 'path');
-        h.title = 'Forma vectorial';
+        h.title = t('path.hit');
         if (sel?.kind === 'path' && sel.page === i && sel.idx === k) h.classList.add('sel');
         h.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); this.app.select({ kind: 'path', page: i, idx: k }); });
         ov.appendChild(h);
@@ -254,7 +255,7 @@ export class Viewer {
     const h = document.createElement('div');
     h.className = `hit text${line.editable ? '' : ' ro'}`;
     h.dataset.id = line.id;
-    h.title = line.editable ? `${line.font.baseFont} · ${line.size.toFixed(1)} pt` : line.reason;
+    h.title = line.editable ? `${line.font.baseFont} · ${line.size.toFixed(1)} pt` : tr(line.reason);
     Object.assign(h.style, {
       left: `${g.ox}px`, top: `${g.oy}px`, width: `${Math.max(4, g.width)}px`, height: `${g.h}px`,
       transform: `rotate(${g.theta}rad) translateY(${-g.asc}px)`,
@@ -265,7 +266,7 @@ export class Viewer {
       ev.stopPropagation();
       ev.preventDefault();
       this.app.select({ kind: 'line', id: line.id, page: i });
-      if (!line.editable) { this.app.toast(line.reason || 'Este texto no se puede editar'); return; }
+      if (!line.editable) { this.app.toast(tr(line.reason) || t('hit.readOnly')); return; }
       const sx = ev.clientX, sy = ev.clientY;
       let moved = false;
       const base = h.style.transform;
@@ -540,7 +541,7 @@ export class Viewer {
     const up = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
-      if (moved) this.app.objectsChanged('Mover objeto');
+      if (moved) this.app.objectsChanged('Move object');
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -574,7 +575,7 @@ export class Viewer {
         const up = () => {
           window.removeEventListener('pointermove', move);
           window.removeEventListener('pointerup', up);
-          this.app.objectsChanged('Cambiar objeto');
+          this.app.objectsChanged('Change object');
         };
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
@@ -628,7 +629,7 @@ export class Viewer {
       t.contentEditable = 'false';
       const text = t.innerText.replace(/\n$/, '');
       if (!text.trim()) { this.app.deleteObject(id); return; }
-      if (text !== o.text) { o.text = text; this.app.objectsChanged('Editar texto añadido'); }
+      if (text !== o.text) { o.text = text; this.app.objectsChanged('Edit added text'); }
       this.redrawObject(o);
     };
     t.addEventListener('blur', finish, { once: true });
@@ -661,8 +662,8 @@ export class Viewer {
     const app = this.app;
     if (tool === 'text') {
       const o = createObject('text', i, x0, y0, 0, 0, { color: app.style.color, size: app.style.fontSize, font: app.style.font });
-      o.text = 'Texto';
-      app.addObject(o, 'Añadir texto');
+      o.text = t('obj.defaultText');
+      app.addObject(o, 'Add text');
       this.editObjText(o.id);
       app.setTool('select');
       return;
@@ -710,7 +711,7 @@ export class Viewer {
       el.remove();
       if (tooSmall) return;
       if (tool === 'link') { app.askLinkUrl(o); return; }
-      app.addObject(o, 'Añadir objeto');
+      app.addObject(o, 'Add object');
       if (tool !== 'draw') app.setTool('select');
       app.select({ kind: 'obj', id: o.id });
     };

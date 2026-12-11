@@ -1,6 +1,6 @@
 // Inspector: todo lo que compone el PDF, en datos planos (sin DOM) para el panel.
 import { PDFName, PDFDict, PDFArray, PDFStream, PDFRef, PDFBool, PDFTextField, PDFCheckBox, PDFDropdown, PDFOptionList, PDFRadioGroup, PDFSignature, PDFButton } from 'pdf-lib';
-import { dget, dname, dnum, resolve, arrNums, nameOf, numOf, textOf, N } from './pdfutil.js';
+import { dget, dname, dnum, resolve, arrNums, nameOf, numOf, textOf, N, msg } from './pdfutil.js';
 
 const safe = (fn, fallback) => {
   try { return fn(); } catch { return fallback; }
@@ -51,9 +51,9 @@ export function inspectDocument(doc, analysis, { pdfVersion = null, encrypted = 
     fontUse.set(s.font, set);
   }
   const fonts = analysis.an.fontList.map((f) => ({
-    id: f.id, name: f.baseFont || '(sin nombre)', rawName: f.baseFontRaw, type: f.subtype, embedded: f.embedded, subset: f.subset,
+    id: f.id, name: f.baseFont || msg('font.unnamed'), rawName: f.baseFontRaw, type: f.subtype, embedded: f.embedded, subset: f.subset,
     bold: f.bold, italic: f.italic, mono: f.mono, serif: f.serif,
-    encoding: safe(() => { const e = dget(ctx, f.dict, 'Encoding'); return e instanceof PDFName ? e.decodeText() : e instanceof PDFDict ? dname(ctx, e, 'BaseEncoding') || 'personalizada' : f.composite ? 'CID' : 'estándar'; }, ''),
+    encoding: safe(() => { const e = dget(ctx, f.dict, 'Encoding'); return e instanceof PDFName ? e.decodeText() : e instanceof PDFDict ? dname(ctx, e, 'BaseEncoding') || msg('enc.custom') : f.composite ? msg('enc.cid') : msg('enc.standard'); }, ''),
     glyphsUsed: f.usedCodes.size, readonly: f.readonly, reason: f.reason,
     pages: [...(fontUse.get(f) || [])].sort((a, b) => a - b),
     editableChars: safe(() => [...f.charset().keys()].join(''), ''),
@@ -131,17 +131,17 @@ export function inspectDocument(doc, analysis, { pdfVersion = null, encrypted = 
     const oc = dget(ctx, catalog, 'OCProperties');
     const arr = oc ? dget(ctx, oc, 'OCGs') : null;
     const out = [];
-    if (arr instanceof PDFArray) for (let k = 0; k < arr.size(); k++) out.push(textOf(dget(ctx, resolve(ctx, arr.get(k)), 'Name')) || `Capa ${k + 1}`);
+    if (arr instanceof PDFArray) for (let k = 0; k < arr.size(); k++) out.push(textOf(dget(ctx, resolve(ctx, arr.get(k)), 'Name')) || msg('layer.n', { n: k + 1 }));
     return out;
   }, []);
 
   const scripts = safe(() => {
     const out = [];
     const open = dget(ctx, catalog, 'OpenAction');
-    if (open instanceof PDFDict && dname(ctx, open, 'S') === 'JavaScript') out.push('Acción al abrir');
+    if (open instanceof PDFDict && dname(ctx, open, 'S') === 'JavaScript') out.push(msg('js.open'));
     const names = dget(ctx, catalog, 'Names');
-    if (names && dget(ctx, names, 'JavaScript')) out.push('Árbol de nombres JavaScript');
-    if (dget(ctx, catalog, 'AA')) out.push('Acciones adicionales del documento');
+    if (names && dget(ctx, names, 'JavaScript')) out.push(msg('js.names'));
+    if (dget(ctx, catalog, 'AA')) out.push(msg('js.aa'));
     return out;
   }, []);
 
@@ -203,7 +203,7 @@ function readOutlines(ctx, root, pageIndexOf, depth) {
   while (item instanceof PDFDict && guard++ < 2000) {
     const dest = dget(ctx, item, 'Dest') || (dget(ctx, item, 'A') ? dget(ctx, dget(ctx, item, 'A'), 'D') : null);
     out.push({
-      title: textOf(dget(ctx, item, 'Title')) || '(sin título)',
+      title: textOf(dget(ctx, item, 'Title')) || msg('outline.untitled'),
       page: dest ? destPage(ctx, dest, pageIndexOf) : -1,
       children: readOutlines(ctx, item, pageIndexOf, depth + 1),
     });

@@ -1,8 +1,10 @@
 // Paneles: propiedades de la selección, inspector del documento y miniaturas de páginas.
 import { h, fmt, bytesHuman, safeUrl } from './dom.js';
 import { icon } from './icons.js';
+import { t, tr } from './i18n.js';
 import { FONT_CSS, rgbToHex, hexToRgb } from './objects.js';
 
+const fontKind = (f) => `${f.subtype ?? f.type}, ${f.embedded ? t('line.embedded') : t('line.notEmbedded')}${f.subset ? ` (${t('line.subset')})` : ''}`;
 const fontList = (app) => [...Object.keys(FONT_CSS), ...app.doc.customFonts.map((f) => f.name)];
 
 export class Panels {
@@ -32,7 +34,7 @@ export class Panels {
     const sel = app.sel;
     const doc = app.doc;
     if (!doc.loaded) {
-      el.append(h('p', { class: 'muted' }, 'Sin documento abierto.'));
+      el.append(h('p', { class: 'muted' }, t('props.none')));
       return;
     }
     if (doc.readOnly) el.append(h('div', { class: 'note err' }, doc.readOnlyReason));
@@ -47,30 +49,30 @@ export class Panels {
     const { app } = this;
     const doc = app.doc;
     const ins = doc.inspection;
-    el.append(h('h3', {}, 'Documento'));
+    el.append(h('h3', {}, t('doc.title')));
     if (ins) {
       const totals = doc.analysis.pages.reduce((a, p) => ({ t: a.t + p.lines.length, i: a.i + p.images.length, v: a.v + p.paths.length }), { t: 0, i: 0, v: 0 });
       el.append(h('dl', { class: 'kv' },
-        h('dt', {}, 'Páginas'), h('dd', {}, String(ins.meta.pages)),
-        h('dt', {}, 'Líneas de texto'), h('dd', {}, String(totals.t)),
-        h('dt', {}, 'Imágenes'), h('dd', {}, String(totals.i)),
-        h('dt', {}, 'Formas vectoriales'), h('dd', {}, String(totals.v)),
-        h('dt', {}, 'Campos'), h('dd', {}, String(ins.fields.length)),
-        h('dt', {}, 'Fuentes'), h('dd', {}, String(ins.fonts.length)),
-        h('dt', {}, 'Tamaño'), h('dd', {}, bytesHuman(ins.meta.byteLength)),
+        h('dt', {}, t('doc.pages')), h('dd', {}, String(ins.meta.pages)),
+        h('dt', {}, t('doc.lines')), h('dd', {}, String(totals.t)),
+        h('dt', {}, t('doc.images')), h('dd', {}, String(totals.i)),
+        h('dt', {}, t('doc.vectors')), h('dd', {}, String(totals.v)),
+        h('dt', {}, t('doc.fields')), h('dd', {}, String(ins.fields.length)),
+        h('dt', {}, t('doc.fonts')), h('dd', {}, String(ins.fonts.length)),
+        h('dt', {}, t('common.size')), h('dd', {}, bytesHuman(ins.meta.byteLength)),
       ));
     }
-    el.append(h('h3', {}, 'Cómo se edita'));
+    el.append(h('h3', {}, t('howto.title')));
     el.append(h('ul', { class: 'list' },
-      h('li', {}, 'Haz clic en un texto para cambiarlo. Si la fuente original tiene los caracteres nuevos se conserva; si no, se avisa y se usa una parecida.'),
-      h('li', {}, 'Arrastra un texto para moverlo. Arrastra una imagen para moverla y usa las esquinas para cambiar su tamaño.'),
-      h('li', {}, 'Los campos de formulario se rellenan directamente sobre la página.'),
+      h('li', {}, t('howto.1')),
+      h('li', {}, t('howto.2')),
+      h('li', {}, t('howto.3')),
     ));
     el.append(h('div', { class: 'row' },
-      h('label', { for: 'chkDetect', style: { width: 'auto' } }, 'Ver elementos detectados'),
+      h('label', { for: 'chkDetect', style: { width: 'auto' } }, t('detect.show')),
       h('input', { type: 'checkbox', id: 'chkDetect', checked: app.viewer.showDetect, on: { change: (e) => app.setShowDetect(e.target.checked) } }),
     ));
-    el.append(h('h3', {}, 'Estilo para objetos nuevos'));
+    el.append(h('h3', {}, t('newStyle.title')));
     el.append(this._styleControls());
   }
 
@@ -78,15 +80,15 @@ export class Panels {
     const { app } = this;
     const s = app.style;
     return h('div', {},
-      this._row('Color', h('input', { type: 'color', value: s.color, on: { input: (e) => { s.color = e.target.value; } } })),
-      this._row('Grosor', h('input', { type: 'number', min: 0.5, max: 40, step: 0.5, value: s.width, on: { input: (e) => { s.width = +e.target.value || 1; } } })),
-      this._row('Relleno', h('input', { type: 'checkbox', checked: s.fillOn, on: { change: (e) => { s.fillOn = e.target.checked; } } }), h('input', { type: 'color', value: s.fill, on: { input: (e) => { s.fill = e.target.value; } } })),
-      this._row('Resaltador', h('input', { type: 'color', value: s.highlight, on: { input: (e) => { s.highlight = e.target.value; } } })),
-      this._row('Texto', h('select', { on: { change: (e) => { s.font = e.target.value; } } }, fontList(app).map((f) => h('option', { value: f, selected: f === s.font }, f))),
+      this._row(t('common.color'), h('input', { type: 'color', value: s.color, on: { input: (e) => { s.color = e.target.value; } } })),
+      this._row(t('common.strokeWidth'), h('input', { type: 'number', min: 0.5, max: 40, step: 0.5, value: s.width, on: { input: (e) => { s.width = +e.target.value || 1; } } })),
+      this._row(t('common.fill'), h('input', { type: 'checkbox', checked: s.fillOn, on: { change: (e) => { s.fillOn = e.target.checked; } } }), h('input', { type: 'color', value: s.fill, on: { input: (e) => { s.fill = e.target.value; } } })),
+      this._row(t('newStyle.highlighter'), h('input', { type: 'color', value: s.highlight, on: { input: (e) => { s.highlight = e.target.value; } } })),
+      this._row(t('common.text'), h('select', { on: { change: (e) => { s.font = e.target.value; } } }, fontList(app).map((f) => h('option', { value: f, selected: f === s.font }, f))),
         h('input', { type: 'number', min: 4, max: 200, value: s.fontSize, style: { maxWidth: '60px' }, on: { input: (e) => { s.fontSize = +e.target.value || 12; } } })),
-      h('div', { class: 'row' }, h('button', { class: 'btn small', on: { click: () => app.pickFont() } }, 'Cargar fuente TTF/OTF'),
-        'queryLocalFonts' in window ? h('button', { class: 'btn small', on: { click: () => app.pickLocalFonts() } }, 'Fuentes del sistema') : null),
-      window.isSecureContext ? null : h('p', { class: 'muted' }, 'Para usar las fuentes instaladas en tu equipo abre la página con https://pdf-editor.test.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn small', on: { click: () => app.pickFont() } }, t('font.load')),
+        'queryLocalFonts' in window ? h('button', { class: 'btn small', on: { click: () => app.pickLocalFonts() } }, t('font.system')) : null),
+      window.isSecureContext ? null : h('p', { class: 'muted' }, t('font.https')),
     );
   }
 
@@ -97,115 +99,115 @@ export class Panels {
   _propsLine(el, sel) {
     const { app } = this;
     const line = app.findLine(sel.id);
-    if (!line) { el.append(h('p', { class: 'muted' }, 'La selección ya no existe.')); return; }
+    if (!line) { el.append(h('p', { class: 'muted' }, t('props.gone'))); return; }
     const f = line.font;
-    el.append(h('h3', {}, 'Texto detectado'));
+    el.append(h('h3', {}, t('line.title')));
     el.append(h('dl', { class: 'kv' },
-      h('dt', {}, 'Fuente'), h('dd', {}, f.baseFont || '(sin nombre)'),
-      h('dt', {}, 'Tipo'), h('dd', {}, `${f.subtype}${f.embedded ? ', incrustada' : ', no incrustada'}${f.subset ? ' (subconjunto)' : ''}`),
-      h('dt', {}, 'Tamaño'), h('dd', {}, `${fmt(line.size)} pt`),
-      h('dt', {}, 'Color'), h('dd', {}, rgbToHex(line.fill)),
-      h('dt', {}, 'Posición'), h('dd', {}, `${fmt(line.origin[0])}, ${fmt(line.origin[1])} pt`),
-      h('dt', {}, 'Ancho'), h('dd', {}, `${fmt(line.width)} pt`),
+      h('dt', {}, t('common.font')), h('dd', {}, f.baseFont || '(sin nombre)'),
+      h('dt', {}, t('line.type')), h('dd', {}, fontKind(f)),
+      h('dt', {}, t('common.size')), h('dd', {}, `${fmt(line.size)} pt`),
+      h('dt', {}, t('common.color')), h('dd', {}, rgbToHex(line.fill)),
+      h('dt', {}, t('line.position')), h('dd', {}, `${fmt(line.origin[0])}, ${fmt(line.origin[1])} pt`),
+      h('dt', {}, t('line.width')), h('dd', {}, `${fmt(line.width)} pt`),
     ));
-    if (!line.editable) { el.append(h('div', { class: 'note warn' }, line.reason)); return; }
+    if (!line.editable) { el.append(h('div', { class: 'note warn' }, tr(line.reason))); return; }
     const chars = f.charset ? f.charset().size : 0;
     el.append(h('div', { class: 'note' },
-      f.fullSet ? 'La fuente estándar tiene todo el alfabeto latino: los cambios se hacen sin sustituir.'
-        : `La fuente incrustada conserva ${chars} caracteres distintos. Un carácter que no esté ahí se dibuja con una fuente parecida y se avisa.`));
-    el.append(h('h3', {}, 'Contenido'));
+      f.fullSet ? t('line.noteStd')
+        : t('line.noteEmbedded', { n: chars })));
+    el.append(h('h3', {}, t('line.content')));
     const ta = h('textarea', { value: line.text, rows: 3, style: { width: '100%', minHeight: '60px' } });
-    el.append(ta, h('div', { class: 'row' }, h('button', { class: 'btn small primary', on: { click: () => app.applyLineText(line, ta.value.replace(/\n/g, ' ')) } }, 'Aplicar texto')));
-    el.append(h('h3', {}, 'Estilo'));
+    el.append(ta, h('div', { class: 'row' }, h('button', { class: 'btn small primary', on: { click: () => app.applyLineText(line, ta.value.replace(/\n/g, ' ')) } }, t('line.apply'))));
+    el.append(h('h3', {}, t('common.style')));
     const size = h('input', { type: 'number', min: 2, max: 400, step: 0.5, value: fmt(line.size, 2) });
     const color = h('input', { type: 'color', value: rgbToHex(line.fill) });
-    el.append(this._row('Tamaño', size), this._row('Color', color));
+    el.append(this._row(t('common.size'), size), this._row(t('common.color'), color));
     el.append(h('div', { class: 'row' },
-      h('button', { class: 'btn small', on: { click: () => app.restyleLine(line, { size: +size.value, color: hexToRgb(color.value) }) } }, 'Aplicar estilo'),
-      h('button', { class: 'btn small danger', on: { click: () => app.deleteLine(line) } }, 'Borrar texto'),
+      h('button', { class: 'btn small', on: { click: () => app.restyleLine(line, { size: +size.value, color: hexToRgb(color.value) }) } }, t('line.applyStyle')),
+      h('button', { class: 'btn small danger', on: { click: () => app.deleteLine(line) } }, t('line.delete')),
     ));
   }
 
   _propsImage(el, sel) {
     const { app } = this;
     const im = app.doc.analysis?.pages[sel.page]?.images[sel.idx];
-    if (!im) { el.append(h('p', { class: 'muted' }, 'La selección ya no existe.')); return; }
-    el.append(h('h3', {}, 'Imagen detectada'));
+    if (!im) { el.append(h('p', { class: 'muted' }, t('props.gone'))); return; }
+    el.append(h('h3', {}, t('img.title')));
     el.append(h('dl', { class: 'kv' },
-      h('dt', {}, 'Píxeles'), h('dd', {}, `${im.width ?? '?'} × ${im.height ?? '?'}`),
-      h('dt', {}, 'Colores'), h('dd', {}, im.colorSpace || (im.inline ? 'en línea' : '?')),
-      h('dt', {}, 'Compresión'), h('dd', {}, (im.filter || []).join(', ') || 'ninguna'),
-      h('dt', {}, 'Máscara'), h('dd', {}, im.hasMask ? 'sí' : 'no'),
-      h('dt', {}, 'En la página'), h('dd', {}, `${fmt(im.bbox[2] - im.bbox[0])} × ${fmt(im.bbox[3] - im.bbox[1])} pt`),
+      h('dt', {}, t('img.pixels')), h('dd', {}, `${im.width ?? '?'} × ${im.height ?? '?'}`),
+      h('dt', {}, t('img.colors')), h('dd', {}, im.colorSpace || (im.inline ? t('img.inline') : '?')),
+      h('dt', {}, t('img.compression')), h('dd', {}, (im.filter || []).join(', ') || t('common.none.f')),
+      h('dt', {}, t('img.mask')), h('dd', {}, im.hasMask ? t('common.yes') : t('common.no')),
+      h('dt', {}, t('img.onPage')), h('dd', {}, `${fmt(im.bbox[2] - im.bbox[0])} × ${fmt(im.bbox[3] - im.bbox[1])} pt`),
     ));
     el.append(h('div', { class: 'row' },
-      h('button', { class: 'btn small', on: { click: () => app.replaceImage(sel) } }, 'Reemplazar…'),
-      h('button', { class: 'btn small danger', on: { click: () => app.deleteImage(sel) } }, 'Eliminar'),
+      h('button', { class: 'btn small', on: { click: () => app.replaceImage(sel) } }, t('img.replace')),
+      h('button', { class: 'btn small danger', on: { click: () => app.deleteImage(sel) } }, t('common.delete')),
     ));
-    el.append(h('p', { class: 'muted' }, 'Arrastra la imagen para moverla. Las esquinas cambian el tamaño (Mayús para deformar). Con imágenes apiladas, haz clic otra vez en el mismo punto para pasar a la de abajo.'));
+    el.append(h('p', { class: 'muted' }, t('img.hint')));
   }
 
   _propsPath(el, sel) {
     const { app } = this;
     const pa = app.doc.analysis?.pages[sel.page]?.paths[sel.idx];
     if (!pa) return;
-    el.append(h('h3', {}, 'Forma vectorial'));
+    el.append(h('h3', {}, t('path.title')));
     el.append(h('dl', { class: 'kv' },
-      h('dt', {}, 'Relleno'), h('dd', {}, pa.fill ? rgbToHex(pa.fill) : 'sin relleno'),
-      h('dt', {}, 'Trazo'), h('dd', {}, pa.stroke ? rgbToHex(pa.stroke) : 'sin trazo'),
-      h('dt', {}, 'Tamaño'), h('dd', {}, `${fmt(pa.bbox[2] - pa.bbox[0])} × ${fmt(pa.bbox[3] - pa.bbox[1])} pt`),
-      h('dt', {}, 'Puntos'), h('dd', {}, String(pa.segments)),
+      h('dt', {}, t('common.fill')), h('dd', {}, pa.fill ? rgbToHex(pa.fill) : t('path.noFill')),
+      h('dt', {}, t('path.stroke')), h('dd', {}, pa.stroke ? rgbToHex(pa.stroke) : t('path.noStroke')),
+      h('dt', {}, t('common.size')), h('dd', {}, `${fmt(pa.bbox[2] - pa.bbox[0])} × ${fmt(pa.bbox[3] - pa.bbox[1])} pt`),
+      h('dt', {}, t('path.points')), h('dd', {}, String(pa.segments)),
     ));
-    el.append(h('div', { class: 'row' }, h('button', { class: 'btn small danger', on: { click: () => app.deletePath(sel) } }, 'Eliminar forma')));
+    el.append(h('div', { class: 'row' }, h('button', { class: 'btn small danger', on: { click: () => app.deletePath(sel) } }, t('path.delete'))));
   }
 
   _propsObj(el, sel) {
     const { app } = this;
     const o = app.store.items.find((x) => x.id === sel.id);
     if (!o) return;
-    const commit = (label = 'Cambiar objeto') => { app.viewer.redrawObject(o); app.objectsChanged(label); };
-    const NAMES = { text: 'Texto añadido', rect: 'Rectángulo', ellipse: 'Elipse', line: 'Línea', arrow: 'Flecha', draw: 'Trazo libre', highlight: 'Resaltado', whiteout: 'Tapado en blanco', redact: 'Censura', image: 'Imagen añadida', link: 'Enlace' };
+    const commit = (label = 'Change object') => { app.viewer.redrawObject(o); app.objectsChanged(label); };
+    const NAMES = { text: t('obj.text'), rect: t('obj.rect'), ellipse: t('obj.ellipse'), line: t('obj.line'), arrow: t('obj.arrow'), draw: t('obj.draw'), highlight: t('obj.highlight'), whiteout: t('obj.whiteout'), redact: t('obj.redact'), image: t('obj.image'), link: t('obj.link') };
     el.append(h('h3', {}, NAMES[o.type] || o.type));
     const color = (key, label) => this._row(label, h('input', { type: 'color', value: o[key] || '#000000', on: { input: (e) => { o[key] = e.target.value; app.viewer.redrawObject(o); }, change: () => commit() } }));
     const range = (key, label, min, max, step) => this._row(label, h('input', { type: 'range', min, max, step, value: o[key], on: { input: (e) => { o[key] = +e.target.value; app.viewer.redrawObject(o); }, change: () => commit() } }));
     if (o.type === 'text') {
-      const ta = h('textarea', { value: o.text, on: { input: (e) => { o.text = e.target.value; app.viewer.redrawObject(o); }, change: () => commit('Editar texto añadido') } });
+      const ta = h('textarea', { value: o.text, on: { input: (e) => { o.text = e.target.value; app.viewer.redrawObject(o); }, change: () => commit('Edit added text') } });
       el.append(h('div', { class: 'row' }, ta));
-      el.append(this._row('Fuente', h('select', { on: { change: (e) => { o.font = e.target.value; commit(); } } }, fontList(app).map((f) => h('option', { value: f, selected: f === o.font }, f)))));
-      el.append(this._row('Tamaño', h('input', { type: 'number', min: 2, max: 400, value: o.size, on: { input: (e) => { o.size = +e.target.value || 12; app.viewer.redrawObject(o); }, change: () => commit() } })));
-      el.append(color('color', 'Color'));
-      el.append(this._row('Estilo',
-        h('label', {}, h('input', { type: 'checkbox', checked: o.bold, on: { change: (e) => { o.bold = e.target.checked; commit(); } } }), ' Negrita'),
-        h('label', {}, h('input', { type: 'checkbox', checked: o.italic, on: { change: (e) => { o.italic = e.target.checked; commit(); } } }), ' Cursiva')));
+      el.append(this._row(t('common.font'), h('select', { on: { change: (e) => { o.font = e.target.value; commit(); } } }, fontList(app).map((f) => h('option', { value: f, selected: f === o.font }, f)))));
+      el.append(this._row(t('common.size'), h('input', { type: 'number', min: 2, max: 400, value: o.size, on: { input: (e) => { o.size = +e.target.value || 12; app.viewer.redrawObject(o); }, change: () => commit() } })));
+      el.append(color('color', t('common.color')));
+      el.append(this._row(t('common.style'),
+        h('label', {}, h('input', { type: 'checkbox', checked: o.bold, on: { change: (e) => { o.bold = e.target.checked; commit(); } } }), ' ' + t('obj.bold')),
+        h('label', {}, h('input', { type: 'checkbox', checked: o.italic, on: { change: (e) => { o.italic = e.target.checked; commit(); } } }), ' ' + t('obj.italic'))));
     }
     if (o.type === 'rect' || o.type === 'ellipse') {
-      el.append(color('stroke', 'Borde'), this._row('Grosor', h('input', { type: 'number', min: 0, max: 40, step: 0.5, value: o.width, on: { input: (e) => { o.width = +e.target.value; app.viewer.redrawObject(o); }, change: () => commit() } })));
-      el.append(this._row('Relleno', h('input', { type: 'checkbox', checked: !!o.fill, on: { change: (e) => { o.fill = e.target.checked ? '#ffe600' : ''; commit(); this.renderProps(); } } }), o.fill ? h('input', { type: 'color', value: o.fill, on: { input: (e) => { o.fill = e.target.value; app.viewer.redrawObject(o); }, change: () => commit() } }) : null));
-      el.append(range('opacity', 'Opacidad', 0.1, 1, 0.05));
+      el.append(color('stroke', t('obj.border')), this._row(t('common.strokeWidth'), h('input', { type: 'number', min: 0, max: 40, step: 0.5, value: o.width, on: { input: (e) => { o.width = +e.target.value; app.viewer.redrawObject(o); }, change: () => commit() } })));
+      el.append(this._row(t('common.fill'), h('input', { type: 'checkbox', checked: !!o.fill, on: { change: (e) => { o.fill = e.target.checked ? '#ffe600' : ''; commit(); this.renderProps(); } } }), o.fill ? h('input', { type: 'color', value: o.fill, on: { input: (e) => { o.fill = e.target.value; app.viewer.redrawObject(o); }, change: () => commit() } }) : null));
+      el.append(range('opacity', t('common.opacity'), 0.1, 1, 0.05));
     }
     if (['line', 'arrow', 'draw'].includes(o.type)) {
-      el.append(color('stroke', 'Color'), this._row('Grosor', h('input', { type: 'number', min: 0.5, max: 40, step: 0.5, value: o.width, on: { input: (e) => { o.width = +e.target.value || 1; app.viewer.redrawObject(o); }, change: () => commit() } })));
-      el.append(range('opacity', 'Opacidad', 0.1, 1, 0.05));
+      el.append(color('stroke', t('common.color')), this._row(t('common.strokeWidth'), h('input', { type: 'number', min: 0.5, max: 40, step: 0.5, value: o.width, on: { input: (e) => { o.width = +e.target.value || 1; app.viewer.redrawObject(o); }, change: () => commit() } })));
+      el.append(range('opacity', t('common.opacity'), 0.1, 1, 0.05));
     }
-    if (o.type === 'highlight') el.append(color('fill', 'Color'), range('opacity', 'Intensidad', 0.2, 1, 0.05));
-    const eyedropper = () => h('button', { class: 'btn small', title: 'Toma el color de un punto de la página', on: { click: () => app.pickColor((hex) => { o.fill = hex; commit(); this.renderProps(); }) } }, 'Cuentagotas');
-    if (o.type === 'whiteout') el.append(color('fill', 'Color'), h('div', { class: 'row' }, eyedropper()));
+    if (o.type === 'highlight') el.append(color('fill', t('common.color')), range('opacity', t('obj.intensity'), 0.2, 1, 0.05));
+    const eyedropper = () => h('button', { class: 'btn small', title: t('obj.eyedropperTitle'), on: { click: () => app.pickColor((hex) => { o.fill = hex; commit(); this.renderProps(); }) } }, t('obj.eyedropper'));
+    if (o.type === 'whiteout') el.append(color('fill', t('common.color')), h('div', { class: 'row' }, eyedropper()));
     if (o.type === 'redact') {
-      el.append(this._row('Relleno', h('input', { type: 'checkbox', checked: !!o.fill, on: { change: (e) => { o.fill = e.target.checked ? '#000000' : ''; commit(); this.renderProps(); } } }), h('span', { class: 'muted' }, o.fill ? 'Pintar el área' : 'Solo borrar el contenido')));
-      if (o.fill) el.append(color('fill', 'Color'), h('div', { class: 'row' }, eyedropper()));
-      el.append(h('div', { class: 'note' }, 'Al descargar se eliminan del PDF el texto cubierto, las anotaciones y campos de formulario bajo el área y las imágenes casi totalmente cubiertas.'));
-      el.append(h('div', { class: 'note warn' }, 'Lo que forma parte de una imagen más grande, como un logotipo en el fondo, no se borra: solo lo tapa el relleno. Usa el cuentagotas para igualar el color del fondo.'));
+      el.append(this._row(t('common.fill'), h('input', { type: 'checkbox', checked: !!o.fill, on: { change: (e) => { o.fill = e.target.checked ? '#000000' : ''; commit(); this.renderProps(); } } }), h('span', { class: 'muted' }, o.fill ? t('obj.paint') : t('obj.onlyRemove'))));
+      if (o.fill) el.append(color('fill', t('common.color')), h('div', { class: 'row' }, eyedropper()));
+      el.append(h('div', { class: 'note' }, t('obj.redactNote1')));
+      el.append(h('div', { class: 'note warn' }, t('obj.redactNote2')));
     }
-    if (o.type === 'image') el.append(range('opacity', 'Opacidad', 0.1, 1, 0.05));
+    if (o.type === 'image') el.append(range('opacity', t('common.opacity'), 0.1, 1, 0.05));
     if (o.type === 'link') {
-      el.append(this._row('Dirección', h('input', { type: 'text', value: o.url, on: { input: (e) => { o.url = e.target.value; }, change: () => commit() } })));
-      if (!safeUrl(o.url)) el.append(h('div', { class: 'note warn' }, 'Usa una dirección que empiece por https://, http://, mailto: o tel:'));
+      el.append(this._row(t('obj.address'), h('input', { type: 'text', value: o.url, on: { input: (e) => { o.url = e.target.value; }, change: () => commit() } })));
+      if (!safeUrl(o.url)) el.append(h('div', { class: 'note warn' }, t('obj.badUrl')));
     }
     el.append(h('div', { class: 'row' },
-      h('button', { class: 'btn small', on: { click: () => app.duplicateObject(o.id) } }, 'Duplicar'),
-      h('button', { class: 'btn small', on: { click: () => app.reorderObject(o.id, 1) } }, 'Al frente'),
-      h('button', { class: 'btn small', on: { click: () => app.reorderObject(o.id, -1) } }, 'Atrás'),
-      h('button', { class: 'btn small danger', on: { click: () => app.deleteObject(o.id) } }, 'Eliminar'),
+      h('button', { class: 'btn small', on: { click: () => app.duplicateObject(o.id) } }, t('common.duplicate')),
+      h('button', { class: 'btn small', on: { click: () => app.reorderObject(o.id, 1) } }, t('obj.front')),
+      h('button', { class: 'btn small', on: { click: () => app.reorderObject(o.id, -1) } }, t('obj.back')),
+      h('button', { class: 'btn small danger', on: { click: () => app.deleteObject(o.id) } }, t('common.delete')),
     ));
   }
 
@@ -214,7 +216,7 @@ export class Panels {
     const { app } = this;
     const el = this.inspectEl;
     el.textContent = '';
-    if (!app.doc.loaded) { el.append(h('p', { class: 'muted' }, 'Abre un PDF para ver su composición.')); return; }
+    if (!app.doc.loaded) { el.append(h('p', { class: 'muted' }, t('inspect.empty'))); return; }
     const ins = app.doc.inspection;
     if (!ins) { el.append(h('div', { class: 'note err' }, app.doc.readOnlyReason)); return; }
     const sec = (title, count, body, open = false) => {
@@ -225,34 +227,34 @@ export class Panels {
     // Metadatos editables
     const inputs = {};
     const metaRows = ['Title', 'Author', 'Subject', 'Keywords'].map((k) => {
-      const labels = { Title: 'Título', Author: 'Autor', Subject: 'Asunto', Keywords: 'Palabras clave' };
+      const labels = { Title: t('meta.Title'), Author: t('meta.Author'), Subject: t('meta.Subject'), Keywords: t('meta.Keywords') };
       inputs[k] = h('input', { type: 'text', value: ins.meta.info[k] || '' });
       return this._row(labels[k], inputs[k]);
     });
     const ro = Object.entries(ins.meta.info).filter(([k]) => !['Title', 'Author', 'Subject', 'Keywords'].includes(k));
-    sec('Documento y metadatos', null, [
+    sec(t('inspect.meta'), null, [
       ...metaRows,
-      h('div', { class: 'row' }, h('button', { class: 'btn small', on: { click: () => app.setMetadata(Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value]))) } }, 'Guardar metadatos')),
+      h('div', { class: 'row' }, h('button', { class: 'btn small', on: { click: () => app.setMetadata(Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value]))) } }, t('meta.save'))),
       h('dl', { class: 'kv' },
-        h('dt', {}, 'Versión PDF'), h('dd', {}, ins.meta.pdfVersion || '?'),
-        h('dt', {}, 'Cifrado'), h('dd', {}, ins.meta.encrypted ? 'sí' : 'no'),
-        h('dt', {}, 'XMP'), h('dd', {}, ins.meta.xmp ? 'sí' : 'no'),
-        h('dt', {}, 'Etiquetado'), h('dd', {}, ins.meta.tagged ? 'sí (accesible)' : 'no'),
-        h('dt', {}, 'Idioma'), h('dd', {}, ins.meta.lang || '-'),
+        h('dt', {}, t('meta.version')), h('dd', {}, ins.meta.pdfVersion || '?'),
+        h('dt', {}, t('meta.encrypted')), h('dd', {}, ins.meta.encrypted ? t('common.yes') : t('common.no')),
+        h('dt', {}, t('meta.xmp')), h('dd', {}, ins.meta.xmp ? t('common.yes') : t('common.no')),
+        h('dt', {}, t('meta.tagged')), h('dd', {}, ins.meta.tagged ? t('meta.accessible') : t('common.no')),
+        h('dt', {}, t('meta.lang')), h('dd', {}, ins.meta.lang || '-'),
         ...ro.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]),
       ),
     ], true);
 
     // Páginas
-    sec('Páginas', ins.pages.length, h('ul', { class: 'list' }, ins.pages.map((p) => h('li', { class: 'link', on: { click: () => app.viewer.scrollToPage(p.index) } },
-      h('strong', {}, `Página ${p.index + 1}`), ` ${fmt(p.width)} × ${fmt(p.height)} pt, giro ${p.rotation}°`,
-      h('div', { class: 'muted' }, `${p.counts.text} textos, ${p.counts.images} imágenes, ${p.counts.vectors} formas, ${p.counts.annotations} anotaciones`),
+    sec(t('doc.pages'), ins.pages.length, h('ul', { class: 'list' }, ins.pages.map((p) => h('li', { class: 'link', on: { click: () => app.viewer.scrollToPage(p.index) } },
+      h('strong', {}, t('inspect.page', { n: p.index + 1 })), ' ' + t('inspect.pageInfo', { w: fmt(p.width), h: fmt(p.height), r: p.rotation }),
+      h('div', { class: 'muted' }, t('inspect.pageCounts', { t: p.counts.text, i: p.counts.images, v: p.counts.vectors, a: p.counts.annotations })),
       p.cropBox ? h('div', { class: 'muted' }, `CropBox ${p.cropBox.map((v) => fmt(v)).join(' ')}`) : null,
     ))));
 
     // Textos
     const textBody = h('div', {});
-    const q = h('input', { type: 'text', class: 'inp', placeholder: 'Buscar en el texto', style: { width: '100%', marginBottom: '6px' } });
+    const q = h('input', { type: 'text', class: 'inp', placeholder: t('inspect.search'), style: { width: '100%', marginBottom: '6px' } });
     const list = h('ul', { class: 'list' });
     const fill = () => {
       list.textContent = '';
@@ -263,22 +265,22 @@ export class Panels {
         if (shown++ >= 300) break;
         list.append(h('li', { class: 'link', on: { click: () => app.focusLine(l) } },
           h('div', { class: 'sample' }, l.text),
-          h('div', { class: 'muted' }, `p. ${l.page + 1} · ${l.font.baseFont || '?'} · ${fmt(l.size)} pt${l.editable ? '' : ' · solo lectura'}`)));
+          h('div', { class: 'muted' }, t('inspect.textMeta', { p: l.page + 1, font: l.font.baseFont || '?', size: fmt(l.size) }) + (l.editable ? '' : t('inspect.readOnly')))));
       }
-      if (!shown) list.append(h('li', { class: 'muted' }, term ? 'Sin coincidencias.' : 'Este PDF no tiene texto seleccionable (puede ser un escaneo).'));
+      if (!shown) list.append(h('li', { class: 'muted' }, term ? t('inspect.noMatches') : t('inspect.noText')));
     };
     q.addEventListener('input', fill);
     fill();
     textBody.append(q, list);
-    sec('Textos', app.doc.analysis.pages.reduce((a, p) => a + p.lines.length, 0), textBody);
+    sec(t('inspect.texts'), app.doc.analysis.pages.reduce((a, p) => a + p.lines.length, 0), textBody);
 
     // Fuentes
-    sec('Fuentes', ins.fonts.length, ins.fonts.length ? h('ul', { class: 'list' }, ins.fonts.map((f) => h('li', {},
-      h('strong', {}, f.name),
-      h('div', { class: 'muted' }, `${f.type} · ${f.encoding} · ${f.embedded ? 'incrustada' : 'no incrustada'}${f.subset ? ' (subconjunto)' : ''}`),
-      h('div', { class: 'muted' }, `${f.glyphsUsed} glifos usados · páginas ${f.pages.join(', ') || '-'}`),
-      f.readonly ? h('div', { class: 'chip' }, f.reason) : null,
-    ))) : h('p', { class: 'muted' }, 'No hay fuentes: el documento no tiene texto.'));
+    sec(t('doc.fonts'), ins.fonts.length, ins.fonts.length ? h('ul', { class: 'list' }, ins.fonts.map((f) => h('li', {},
+      h('strong', {}, tr(f.name)),
+      h('div', { class: 'muted' }, `${f.type} · ${tr(f.encoding)} · ${fontKind(f)}`.replace(`${f.type}, `, '')),
+      h('div', { class: 'muted' }, t('inspect.glyphs', { n: f.glyphsUsed, pages: f.pages.join(', ') || '-' })),
+      f.readonly ? h('div', { class: 'chip' }, tr(f.reason)) : null,
+    ))) : h('p', { class: 'muted' }, t('inspect.noFonts')));
 
     // Imágenes (con recorte de lo que se ve en la página para reconocer firmas, sellos y marcas de agua)
     const overlaps = (a, b) => {
@@ -293,45 +295,45 @@ export class Panels {
       this._cropInto(im.page, im.bbox, cv);
       return h('li', { class: 'link', on: { click: () => app.focusImage(im.page, k) } },
         h('div', { class: 'imgrow' }, cv, h('div', {},
-          `Página ${im.page + 1}: ${im.width ?? '?'} × ${im.height ?? '?'} px`,
-          h('div', { class: 'muted' }, `${im.colorSpace || (im.inline ? 'en línea' : '?')} · ${(im.filter || []).join(', ') || 'sin compresión'}`),
-          h('div', {}, im.hasMask ? h('span', { class: 'chip' }, 'con transparencia') : null, stacked ? h('span', { class: 'chip' }, `superpuesta a ${stacked}`) : null))));
+          t('inspect.imageItem', { p: im.page + 1, w: im.width ?? '?', h: im.height ?? '?' }),
+          h('div', { class: 'muted' }, `${im.colorSpace || (im.inline ? t('img.inline') : '?')} · ${(im.filter || []).join(', ') || t('img.uncompressed')}`),
+          h('div', {}, im.hasMask ? h('span', { class: 'chip' }, t('inspect.transparent')) : null, stacked ? h('span', { class: 'chip' }, t('inspect.stacked', { n: stacked })) : null))));
     });
-    sec('Imágenes', ins.images.length, ins.images.length ? h('div', {},
-      h('p', { class: 'muted' }, 'Una firma o un sello suele ser una imagen con transparencia sobre otra. Con imágenes apiladas, haz clic de nuevo en el mismo punto para pasar a la de abajo.'),
-      h('ul', { class: 'list' }, imgItems)) : h('p', { class: 'muted' }, 'Sin imágenes.'));
+    sec(t('doc.images'), ins.images.length, ins.images.length ? h('div', {},
+      h('p', { class: 'muted' }, t('inspect.imagesHelp')),
+      h('ul', { class: 'list' }, imgItems)) : h('p', { class: 'muted' }, t('inspect.noImages')));
 
     // Vectores
     const vecs = app.doc.analysis.pages.map((p) => p.paths.length);
-    sec('Formas vectoriales', vecs.reduce((a, b) => a + b, 0), h('ul', { class: 'list' }, vecs.map((n, i) => h('li', {}, `Página ${i + 1}: ${n} trazados`))));
+    sec(t('doc.vectors'), vecs.reduce((a, b) => a + b, 0), h('ul', { class: 'list' }, vecs.map((n, i) => h('li', {}, t('inspect.vectorsPage', { p: i + 1, n })))));
 
     // Anotaciones
     const annots = ins.pages.flatMap((p) => p.annots.map((a) => ({ ...a, page: p.index })));
-    sec('Anotaciones y enlaces', annots.length, annots.length ? h('ul', { class: 'list' }, annots.map((a) => h('li', { class: 'link', on: { click: () => app.viewer.scrollToPage(a.page) } },
-      h('strong', {}, a.subtype), ` · página ${a.page + 1}`,
+    sec(t('inspect.annots'), annots.length, annots.length ? h('ul', { class: 'list' }, annots.map((a) => h('li', { class: 'link', on: { click: () => app.viewer.scrollToPage(a.page) } },
+      h('strong', {}, a.subtype), t('inspect.annotPage', { p: a.page + 1 }),
       a.uri ? h('div', { class: 'muted' }, a.uri) : null,
-      a.dest !== undefined && a.dest >= 0 ? h('div', { class: 'muted' }, `Va a la página ${a.dest + 1}`) : null,
-      a.contents ? h('div', { class: 'muted' }, a.contents) : null))) : h('p', { class: 'muted' }, 'Sin anotaciones.'));
+      a.dest !== undefined && a.dest >= 0 ? h('div', { class: 'muted' }, t('inspect.goesTo', { p: a.dest + 1 })) : null,
+      a.contents ? h('div', { class: 'muted' }, a.contents) : null))) : h('p', { class: 'muted' }, t('inspect.noAnnots')));
 
     // Formularios
-    sec('Campos de formulario', ins.fields.length, ins.fields.length ? h('ul', { class: 'list' }, ins.fields.map((f) => h('li', { class: 'link', on: { click: () => app.viewer.scrollToPage(f.widgets[0]?.page ?? 0, 0) } },
+    sec(t('inspect.fields'), ins.fields.length, ins.fields.length ? h('ul', { class: 'list' }, ins.fields.map((f) => h('li', { class: 'link', on: { click: () => app.viewer.scrollToPage(f.widgets[0]?.page ?? 0, 0) } },
       h('strong', {}, f.name), ` · ${f.type}`,
-      h('div', { class: 'muted' }, `valor: ${Array.isArray(f.value) ? f.value.join(', ') : String(f.value ?? '')}${f.readOnly ? ' · solo lectura' : ''}${f.required ? ' · obligatorio' : ''}`)))) : h('p', { class: 'muted' }, 'Sin formulario.'));
+      h('div', { class: 'muted' }, t('inspect.fieldValue', { v: Array.isArray(f.value) ? f.value.join(', ') : String(f.value ?? '') }) + (f.readOnly ? t('inspect.readOnlyField') : '') + (f.required ? t('inspect.required') : ''))))) : h('p', { class: 'muted' }, t('inspect.noForm')));
 
     // Marcadores
     const flat = (items, d = 0) => items.flatMap((it) => [{ ...it, d }, ...flat(it.children, d + 1)]);
     const marks = flat(ins.outlines);
-    sec('Marcadores', marks.length, marks.length ? h('ul', { class: 'list' }, marks.map((m) => h('li', { class: m.page >= 0 ? 'link' : '', style: { paddingLeft: `${4 + m.d * 14}px` }, on: { click: () => m.page >= 0 && app.viewer.scrollToPage(m.page) } }, m.title, m.page >= 0 ? h('span', { class: 'muted' }, `  p. ${m.page + 1}`) : null))) : h('p', { class: 'muted' }, 'Sin marcadores.'));
+    sec(t('inspect.bookmarks'), marks.length, marks.length ? h('ul', { class: 'list' }, marks.map((m) => h('li', { class: m.page >= 0 ? 'link' : '', style: { paddingLeft: `${4 + m.d * 14}px` }, on: { click: () => m.page >= 0 && app.viewer.scrollToPage(m.page) } }, tr(m.title), m.page >= 0 ? h('span', { class: 'muted' }, `  ${t('inspect.pageShort', { p: m.page + 1 })}`) : null))) : h('p', { class: 'muted' }, t('inspect.noBookmarks')));
 
     // Otros
-    sec('Adjuntos, capas y scripts', ins.attachments.length + ins.layers.length + ins.scripts.length + ins.signatures, h('div', {},
+    sec(t('inspect.misc'), ins.attachments.length + ins.layers.length + ins.scripts.length + ins.signatures, h('div', {},
       h('dl', { class: 'kv' },
-        h('dt', {}, 'Adjuntos'), h('dd', {}, ins.attachments.map((a) => a.file || a.name).join(', ') || 'ninguno'),
-        h('dt', {}, 'Capas'), h('dd', {}, ins.layers.join(', ') || 'ninguna'),
-        h('dt', {}, 'JavaScript'), h('dd', {}, ins.scripts.join(', ') || 'ninguno'),
-        h('dt', {}, 'Firmas'), h('dd', {}, String(ins.signatures)),
+        h('dt', {}, t('inspect.attachments')), h('dd', {}, ins.attachments.map((a) => a.file || a.name).join(', ') || t('common.none.m')),
+        h('dt', {}, t('inspect.layers')), h('dd', {}, ins.layers.map(tr).join(', ') || t('common.none.f')),
+        h('dt', {}, t('inspect.js')), h('dd', {}, ins.scripts.map(tr).join(', ') || t('common.none.m')),
+        h('dt', {}, t('inspect.signatures')), h('dd', {}, String(ins.signatures)),
       ),
-      ins.signatures ? h('div', { class: 'note warn' }, 'Modificar un PDF firmado digitalmente invalida la firma.') : null));
+      ins.signatures ? h('div', { class: 'note warn' }, t('inspect.sigWarn')) : null));
   }
 
   async _cropInto(pageIndex, bbox, cv) {
@@ -379,8 +381,8 @@ export class Panels {
     if (!doc.loaded) return;
     if (!doc.readOnly) {
       this.railActions.append(
-        h('button', { class: 'btn small', title: 'Insertar página en blanco tras la actual', on: { click: () => app.insertBlank() } }, '+ En blanco'),
-        h('button', { class: 'btn small', title: 'Agregar las páginas de otro PDF al final', on: { click: () => app.mergeInput() } }, 'Unir PDF'),
+        h('button', { class: 'btn small', title: t('pages.blankTitle'), on: { click: () => app.insertBlank() } }, t('pages.blank')),
+        h('button', { class: 'btn small', title: t('pages.mergeTitle'), on: { click: () => app.mergeInput() } }, t('pages.merge')),
       );
     }
     this.thumbRev = rev;
@@ -391,11 +393,11 @@ export class Panels {
       const tvp = page.getViewport({ scale: scale * (window.devicePixelRatio || 1) });
       const canvas = h('canvas', { width: Math.floor(tvp.width), height: Math.floor(tvp.height), style: { width: `${Math.floor(tvp.width / (window.devicePixelRatio || 1))}px` } });
       const tb = doc.readOnly ? null : h('div', { class: 'tb' },
-        h('button', { title: 'Girar 90°', 'aria-label': 'Girar página', innerHTML: icon('rotate').replace('<svg', '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"'), on: { click: (e) => { e.stopPropagation(); app.rotatePage(i); } } }),
-        h('button', { title: 'Duplicar', 'aria-label': 'Duplicar página', innerHTML: icon('copy').replace('<svg', '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"'), on: { click: (e) => { e.stopPropagation(); app.duplicatePage(i); } } }),
-        h('button', { title: 'Eliminar página', 'aria-label': 'Eliminar página', innerHTML: icon('trash').replace('<svg', '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"'), on: { click: (e) => { e.stopPropagation(); app.deletePage(i); } } }),
+        h('button', { title: t('thumb.rotate'), 'aria-label': t('thumb.rotateAria'), innerHTML: icon('rotate').replace('<svg', '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"'), on: { click: (e) => { e.stopPropagation(); app.rotatePage(i); } } }),
+        h('button', { title: t('common.duplicate'), 'aria-label': t('thumb.duplicateAria'), innerHTML: icon('copy').replace('<svg', '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"'), on: { click: (e) => { e.stopPropagation(); app.duplicatePage(i); } } }),
+        h('button', { title: t('thumb.delete'), 'aria-label': t('thumb.delete'), innerHTML: icon('trash').replace('<svg', '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"'), on: { click: (e) => { e.stopPropagation(); app.deletePage(i); } } }),
       );
-      const th = h('div', { class: `thumb${i === app.viewer.current ? ' cur' : ''}`, draggable: !doc.readOnly, dataset: { i }, tabindex: 0, role: 'button', 'aria-label': `Página ${i + 1}` },
+      const th = h('div', { class: `thumb${i === app.viewer.current ? ' cur' : ''}`, draggable: !doc.readOnly, dataset: { i }, tabindex: 0, role: 'button', 'aria-label': t('thumb.page', { n: i + 1 }) },
         canvas, h('span', { class: 'n' }, String(i + 1)), tb);
       th.addEventListener('click', () => app.viewer.scrollToPage(i));
       th.addEventListener('keydown', (e) => { if (e.key === 'Enter') app.viewer.scrollToPage(i); });

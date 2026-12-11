@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Editor PDF</title>
+<title>PDF Editor</title>
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">
 {
@@ -18,28 +18,29 @@
 </head>
 <body>
 <header class="topbar">
-  <button class="btn small only-narrow" id="railToggle" aria-label="Mostrar páginas" aria-expanded="false">Páginas</button>
-  <div class="brand">Editor PDF</div>
+  <button class="btn small only-narrow" id="railToggle" data-i18n="top.pages" data-i18n-aria="top.showPages" aria-expanded="false">Pages</button>
+  <div class="brand" data-i18n="app.title">PDF Editor</div>
   <div class="file-name" id="fileName" title=""></div>
   <span class="status" id="status" role="status" aria-live="polite"></span>
-  <nav class="tools" id="tools" aria-label="Herramientas"></nav>
+  <nav class="tools" id="tools" data-i18n-aria="tools.aria" aria-label="Tools"></nav>
   <div class="actions">
-    <button class="btn icon" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled></button>
-    <button class="btn icon" id="redo" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer" disabled></button>
+    <button class="btn icon" id="undo" data-i18n-title="top.undoTitle" data-i18n-aria="top.undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled></button>
+    <button class="btn icon" id="redo" data-i18n-title="top.redoTitle" data-i18n-aria="top.redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled></button>
     <span class="sep"></span>
-    <button class="btn icon" id="zoomOut" title="Alejar" aria-label="Alejar">−</button>
-    <button class="btn zoom" id="zoomFit" title="Ajustar al ancho">100%</button>
-    <button class="btn icon" id="zoomIn" title="Acercar" aria-label="Acercar">+</button>
+    <button class="btn icon" id="zoomOut" data-i18n-title="top.zoomOut" data-i18n-aria="top.zoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+    <button class="btn zoom" id="zoomFit" data-i18n-title="top.fit" title="Fit to width">100%</button>
+    <button class="btn icon" id="zoomIn" data-i18n-title="top.zoomIn" data-i18n-aria="top.zoomIn" title="Zoom in" aria-label="Zoom in">+</button>
     <span class="sep"></span>
-    <button class="btn small only-narrow" id="sideToggle" aria-label="Mostrar panel" aria-expanded="false">Panel</button>
-    <button class="btn" id="openBtn">Abrir</button>
-    <button class="btn primary" id="saveBtn" disabled>Descargar PDF</button>
+    <button class="btn small only-narrow" id="sideToggle" data-i18n="top.panel" data-i18n-aria="top.showPanel" aria-expanded="false">Panel</button>
+    <button class="btn" id="langBtn" data-i18n-aria="lang.switchTo" data-i18n-title="lang.switchTo" aria-label="Switch to Spanish" title="Switch to Spanish">ES</button>
+    <button class="btn" id="openBtn" data-i18n="top.open">Open</button>
+    <button class="btn primary" id="saveBtn" data-i18n="top.save" disabled>Download PDF</button>
   </div>
 </header>
 
 <div class="shell">
-  <aside class="rail" id="rail" aria-label="Páginas">
-    <div class="rail-head"><span>Páginas</span><span id="pageCount" class="muted"></span></div>
+  <aside class="rail" id="rail" data-i18n-aria="rail.title" aria-label="Pages">
+    <div class="rail-head"><span data-i18n="rail.title">Pages</span><span id="pageCount" class="muted"></span></div>
     <div class="rail-actions" id="railActions"></div>
     <div class="thumbs" id="thumbs"></div>
   </aside>
@@ -47,11 +48,11 @@
   <main class="stage" id="stage" tabindex="-1">
     <div class="empty" id="empty">
       <div class="empty-card">
-        <h1>Abre un PDF para editarlo</h1>
-        <p>Al abrirlo verás qué textos, imágenes y campos se pueden cambiar, y con qué fuente está escrito cada texto. El archivo se procesa en este navegador y no se sube a ningún servidor.</p>
+        <h1 data-i18n="empty.title">Open a PDF to edit it</h1>
+        <p data-i18n="empty.body">Once it's open, you'll see which text, images, and fields you can edit and which font each line of text uses. The file is processed in this browser and never uploaded to a server.</p>
         <div class="empty-actions">
-          <button class="btn primary big" id="openBtn2">Elegir archivo</button>
-          <span class="muted">o suéltalo aquí</span>
+          <button class="btn primary big" id="openBtn2" data-i18n="empty.choose">Choose file</button>
+          <span class="muted" data-i18n="empty.drop">or drop it here</span>
         </div>
       </div>
     </div>
@@ -59,17 +60,17 @@
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   </main>
 
-  <aside class="side" id="side" aria-label="Panel">
+  <aside class="side" id="side" data-i18n-aria="side.aria" aria-label="Panel">
     <div class="tabs" role="tablist">
-      <button role="tab" class="tab on" data-tab="props">Propiedades</button>
-      <button role="tab" class="tab" data-tab="inspect">Inspector</button>
+      <button role="tab" class="tab on" data-tab="props" data-i18n="tabs.props">Properties</button>
+      <button role="tab" class="tab" data-tab="inspect" data-i18n="tabs.inspect">Inspector</button>
     </div>
     <div class="panel" id="panel-props"></div>
     <div class="panel" id="panel-inspect" hidden></div>
   </aside>
 </div>
 
-<div class="dropveil" id="dropveil" hidden>Suelta el PDF para abrirlo</div>
+<div class="dropveil" id="dropveil" data-i18n="drop.veil" hidden>Drop the PDF to open it</div>
 <div class="modal-root" id="modalRoot" hidden></div>
 <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
 <input type="file" id="imageInput" accept="image/png,image/jpeg" hidden>

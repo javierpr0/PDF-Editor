@@ -267,7 +267,7 @@ export function applyEdits(bytes, edits) {
   const parts = [];
   let pos = 0;
   for (const e of sorted) {
-    if (e.start < pos) throw new Error('Ediciones solapadas en el content stream');
+    if (e.start < pos) throw new Error('Overlapping edits in the content stream');
     parts.push(bytes.subarray(pos, e.start));
     parts.push(typeof e.text === 'string' ? bytesOf(e.text) : e.text);
     pos = e.end;

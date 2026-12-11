@@ -1,236 +1,249 @@
-# Editor PDF
+# PDF Editor
 
-> Editor de PDF que corre en el navegador y reescribe el texto con su fuente original, sin tapar nada con rectángulos blancos.
+**English** | [Español](README.es.md)
 
-Interpreta el contenido de cada página, localiza cada línea con su fuente, tamaño, color y posición reales, y escribe los cambios directamente en el archivo. El PDF se lee, se edita y se descarga dentro de la pestaña: no se sube a ningún servidor.
+> A PDF editor that runs in the browser and rewrites text in its original font, without covering anything with white boxes.
 
-## Contenido
+It interprets each page's content, finds every line of text with its real font, size, color, and position, and writes your changes straight into the file. The PDF is read, edited, and downloaded inside the tab: it is never uploaded to a server.
 
-- [Características](#características)
-- [Inicio rápido](#inicio-rápido)
-- [Uso](#uso)
-- [Cómo conserva la fuente original](#cómo-conserva-la-fuente-original)
-- [Arquitectura](#arquitectura)
-- [Pruebas](#pruebas)
-- [Privacidad y seguridad](#privacidad-y-seguridad)
-- [Limitaciones](#limitaciones)
-- [Solución de problemas](#solución-de-problemas)
-- [Dependencias](#dependencias)
-- [Licencia](#licencia)
-- [Autor](#autor)
+## Contents
 
-## Características
+- [Features](#features)
+- [Languages](#languages)
+- [Quick start](#quick-start)
+- [Usage](#usage)
+- [How it keeps the original font](#how-it-keeps-the-original-font)
+- [Architecture](#architecture)
+- [Tests](#tests)
+- [Privacy and security](#privacy-and-security)
+- [Limitations](#limitations)
+- [Troubleshooting](#troubleshooting)
+- [Dependencies](#dependencies)
+- [License](#license)
+- [Author](#author)
 
-| Área | Qué permite |
+## Features
+
+| Area | What you can do |
 | --- | --- |
-| **Texto** | Editar en sitio con la fuente original, mover, cambiar tamaño y color, borrar. Aviso explícito cuando hay que sustituir la fuente. |
-| **Imágenes** | Mover, redimensionar, reemplazar y eliminar, incluidas firmas y sellos con transparencia apilados sobre otras imágenes. |
-| **Vectores** | Seleccionar y eliminar formas. |
-| **Formularios** | Rellenar texto, casillas, listas y botones de opción sobre la página. |
-| **Objetos nuevos** | Texto, imágenes, firma dibujada, rectángulo, elipse, línea, flecha, trazo libre, resaltador, tapado y enlaces. |
-| **Censura real** | Elimina del archivo el texto, las anotaciones y los campos de formulario bajo el área, no solo los oculta. |
-| **Páginas** | Girar, duplicar, eliminar, reordenar arrastrando miniaturas, insertar en blanco y unir otro PDF. |
-| **Inspector** | Lista todo lo que compone el documento: textos, fuentes, imágenes, vectores, anotaciones, formularios, marcadores, adjuntos, capas, scripts, firmas y metadatos. |
-| **Historial** | Deshacer y rehacer hasta 40 pasos, también en cambios de páginas y formularios. |
+| **Text** | Edit text in place with the original font, move or delete it, and change its size and color. You get an explicit warning when a font has to be substituted. |
+| **Images** | Move, resize, replace, and delete images, including transparent signatures and stamps stacked over other images. |
+| **Vectors** | Select and delete shapes. |
+| **Forms** | Fill in text fields and select checkboxes, list options, and radio buttons right on the page. |
+| **New objects** | Text, images, hand-drawn signatures, rectangles, ellipses, lines, arrows, freehand strokes, highlights, whiteouts, and links. |
+| **Redaction** | Permanently removes covered text, annotations, form fields, and almost completely covered images. Other partially covered images remain in the PDF, even if masked. |
+| **Pages** | Rotate, duplicate, delete, reorder by dragging thumbnails, insert a blank page, and merge another PDF. |
+| **Inspector** | Lists everything the document is made of: text, fonts, images, vectors, annotations, forms, bookmarks, attachments, layers, scripts, signatures, and metadata. |
+| **History** | Undo and redo up to 40 steps, including page and form changes. |
 
 <details>
-<summary>Qué detalla el Inspector</summary>
+<summary>What the Inspector shows</summary>
 
-| Elemento | Información |
+| Element | Information |
 | --- | --- |
-| Textos | Línea, fuente, tamaño, color y si es editable. Con buscador. |
-| Fuentes | Nombre, tipo (Type1, TrueType, Type0, Type3), codificación, si está incrustada o es subconjunto, glifos usados y páginas. |
-| Imágenes | Píxeles, espacio de color, compresión, máscara, imágenes superpuestas y vista previa recortada. |
-| Vectores | Relleno, trazo, tamaño y número de puntos. |
-| Anotaciones y enlaces | Tipo, página, dirección externa o destino interno. |
-| Formularios | Nombre, tipo, valor, opciones, solo lectura y obligatorio. |
-| Marcadores | Árbol completo con la página de destino. |
-| Páginas | Tamaño, giro y cajas MediaBox, CropBox, TrimBox, BleedBox y ArtBox. |
-| Otros | Adjuntos, capas, JavaScript, firmas digitales, etiquetado, XMP, versión y cifrado. |
+| Text | Line, font, size, color, and whether it is editable. Searchable. |
+| Fonts | Name, type (Type1, TrueType, Type0, Type3), encoding, whether it is embedded and whether it is a subset, glyphs used, and pages. |
+| Images | Pixels, color space, compression, mask, stacked images, and a cropped preview. |
+| Vectors | Fill, stroke, size, and number of points. |
+| Annotations and links | Type, page, external address, or internal destination. |
+| Forms | Name, type, value, options, whether it is read-only, and whether it is required. |
+| Bookmarks | The full tree with each destination page. |
+| Pages | Size, rotation, and the MediaBox, CropBox, TrimBox, BleedBox, and ArtBox. |
+| Other | Attachments, layers, JavaScript, digital signatures, tagging, XMP, version, and encryption. |
 
 </details>
 
-## Inicio rápido
+## Languages
 
-**Requisitos:** Node.js 20 o superior, [pnpm](https://pnpm.io) y un navegador basado en Chromium (probado en Brave).
+The interface is available in English and Spanish. It starts in English, and the **ES / EN** button in the top bar switches between them instantly. Your choice is stored in the browser (`localStorage`, only the language code).
+
+The strings live in `src/app/i18n.js`. The engine (`src/core`) knows nothing about languages: it returns keyed messages that the interface translates. `pnpm run test:i18n` checks that both versions have the same keys and variables.
+
+## Quick start
+
+**Requirements:** Node.js 20 or later, [pnpm](https://pnpm.io), and a Chromium-based browser (tested in Brave).
 
 ```bash
 pnpm install
 pnpm run vendor
 ```
 
-Sirve la carpeta del proyecto con cualquier servidor estático que entregue `.js` y `.mjs` como `application/javascript` y `.wasm` como `application/wasm`:
+Serve the project folder with any static server that delivers `.js` and `.mjs` as `application/javascript` and `.wasm` as `application/wasm`:
 
 ```bash
-# Laravel Herd: registra la carpeta y abre http://pdf-editor.test
-# Alternativa genérica:
+# Laravel Herd: register the folder and open http://pdf-editor.test
+# Generic alternative:
 python3 -m http.server 8080    # http://localhost:8080
 ```
 
-`pnpm run vendor` copia pdf.js y empaqueta pdf-lib y fontkit en `vendor/`, que no se versiona. La aplicación no usa CDN y funciona sin conexión.
+`pnpm run vendor` copies pdf.js and bundles pdf-lib and fontkit into `vendor/`, which is not versioned. The app uses no CDN and works offline.
 
-> **Fuentes del sistema.** El botón *Fuentes del sistema* usa una API que exige contexto seguro. Abre la aplicación por `https://` o `localhost`. Sin eso puedes usar *Cargar fuente TTF/OTF*.
+> **System fonts.** The *System fonts* button uses a browser API that requires a secure context. Open the app over HTTPS or on `localhost`. Otherwise, use *Load TTF/OTF font*.
 
-## Uso
+## Usage
 
-1. **Abrir:** botón *Abrir* o arrastrar el PDF a la ventana.
-2. **Editar texto:** con *Editar*, clic en el texto. `Enter` confirma y `Esc` cancela. Un aviso indica si se conservó la fuente.
-3. **Mover o borrar:** arrastrar un texto o una imagen lo mueve. `Supr` borra la selección.
-4. **Añadir objetos:** elegir una herramienta y arrastrar sobre la página. El panel derecho muestra las propiedades de lo seleccionado.
-5. **Descargar:** *Descargar PDF* o `Ctrl/Cmd + S`. El archivo sale con el sufijo `-editado`. Los objetos nuevos y las censuras se incorporan en ese momento.
+1. **Open:** click *Open*, or drag the PDF onto the window.
+2. **Edit text:** with *Edit* selected, click the text. `Enter` confirms and `Esc` cancels. A message tells you whether the font was kept.
+3. **Move or delete:** drag text or an image to move it. `Delete` removes the selection.
+4. **Add objects:** pick a tool and drag on the page. The right panel shows the properties of the selected object.
+5. **Download:** *Download PDF* or `Ctrl/Cmd + S`. The file is saved with the `-edited` suffix. New objects and redactions are merged into the file at that moment.
 
-Si hay objetos nuevos pendientes y reorganizas páginas, se incorporan antes al PDF y se avisa.
+If you rearrange pages while new objects are pending, they're merged into the PDF first, and you'll see a notice.
 
-### Herramientas
+### Tools
 
-| Herramienta | Atajo | Función |
+| Tool | Shortcut | Function |
 | --- | --- | --- |
-| Editar | `V` | Selecciona y edita texto, imágenes, formas y objetos. |
-| Texto | `T` | Cuadro de texto nuevo. |
-| Imagen | `I` | Coloca una imagen PNG o JPEG. |
-| Firmar | `S` | Firma dibujada, colocada como imagen. No es una firma digital con certificado. |
-| Dibujar | `D` | Trazo libre. |
-| Rectángulo | `R` | Borde y relleno opcional. |
-| Elipse | `O` | Borde y relleno opcional. |
-| Línea | `L` | Con `Mayús`, ángulos de 45°. |
-| Flecha | `A` | Línea con punta. |
-| Resaltar | `H` | Fusión multiplicada: el texto se sigue leyendo. |
-| Tapar | `W` | Rectángulo blanco. No elimina lo que hay debajo. |
-| Censurar | `X` | Rectángulo que además elimina el contenido cubierto. El color se elige, con cuentagotas para igualar el fondo, o se deja sin relleno. |
-| Enlace | `K` | Área que abre `https`, `http`, `mailto` o `tel`. |
+| Edit | `V` | Selects and edits text, images, shapes, and objects. |
+| Text | `T` | A new text box. |
+| Image | `I` | Places a PNG or JPEG image. |
+| Sign | `S` | A hand-drawn signature, placed as an image. It is not a certificate-based digital signature. |
+| Draw | `D` | Freehand stroke. |
+| Rectangle | `R` | Border and optional fill. |
+| Ellipse | `O` | Border and optional fill. |
+| Line | `L` | Hold `Shift` for 45° angles. |
+| Arrow | `A` | A line with an arrowhead. |
+| Highlight | `H` | Uses the Multiply blend mode to keep the text readable. |
+| Whiteout | `W` | A white rectangle. It does not remove what is underneath. |
+| Redact | `X` | A rectangle that removes covered text, annotations, form fields, and almost completely covered images. Other partially covered images aren't erased. Choose its color (use the eyedropper to match the background) or leave it unfilled. |
+| Link | `K` | An area that opens an address beginning with `https://`, `http://`, `mailto:`, or `tel:`. |
 
-### Atajos
+The shortcuts are the same in both languages.
 
-| Atajo | Acción |
+### Keyboard shortcuts
+
+| Shortcut | Action |
 | --- | --- |
-| `Ctrl/Cmd + Z` | Deshacer |
-| `Ctrl/Cmd + Shift + Z` o `Ctrl/Cmd + Y` | Rehacer |
-| `Ctrl/Cmd + S` | Descargar |
-| `Supr` o `Retroceso` | Borrar la selección |
-| Flechas (`Shift` para saltos de 10) | Mover un objeto nuevo |
-| `Esc` | Cancelar la herramienta o quitar la selección |
+| `Ctrl/Cmd + Z` | Undo |
+| `Ctrl/Cmd + Shift + Z` or `Ctrl/Cmd + Y` | Redo |
+| `Ctrl/Cmd + S` | Download |
+| `Delete` or `Backspace` | Delete the selection |
+| Arrow keys (`Shift` for steps of 10) | Move a new object |
+| `Esc` | Cancel the tool or clear the selection |
 
-### Imágenes apiladas
+### Stacked images
 
-Una firma suele ser una imagen con transparencia sobre otra, y esas sobre una marca de agua. Las imágenes pequeñas quedan por encima de las grandes, el fondo de página no captura clics y un segundo clic en el mismo punto pasa a la imagen de abajo. El Inspector muestra una vista previa de cada una.
+A signature is often a transparent image over another one, both over a watermark. Small images sit above large ones, the page background does not capture clicks, and a second click on the same spot selects the image underneath. The Inspector shows a preview of each one.
 
-## Cómo conserva la fuente original
+## How it keeps the original font
 
-El editor no pinta con el texto que extrae pdf.js: lee el flujo de contenido con un intérprete propio.
+The editor doesn't redraw the page from text extracted by pdf.js: it reads the content stream with its own interpreter.
 
-1. **Lectura.** Un tokenizer recorre el content stream (imágenes en línea, arreglos de `Contents` y Form XObjects anidados) y un intérprete mantiene el estado gráfico y de texto.
-2. **Fuentes.** Por cada fuente se arma la tabla de códigos a Unicode (ToUnicode, codificaciones base, `Differences`, anchos `Widths` y `W`) y su inversa.
-3. **Líneas.** Los operadores contiguos con la misma fuente, tamaño y línea base forman una línea editable.
-4. **Escritura**, con tres caminos:
+1. **Reading.** A tokenizer walks the content stream (inline images, `Contents` arrays, and nested Form XObjects) and an interpreter tracks graphics and text state.
+2. **Fonts.** For each font it builds the code-to-Unicode table (ToUnicode, base encodings, and `Differences`) and its inverse, along with glyph widths (`Widths` and `W`).
+3. **Lines.** Adjacent operators with the same font, size, and baseline form one editable line.
+4. **Writing**, in three ways:
 
-   | Situación | Resultado |
+   | Situation | Result |
    | --- | --- |
-   | Todos los caracteres existen en la fuente | Se reescribe el operando original. Posición, fuente y orden de dibujo no cambian. |
-   | La fuente no tiene glifo de espacio | Se emula con un ajuste dentro de `TJ`. |
-   | Falta algún carácter | Se quita el original y se dibuja con la fuente estándar más cercana (por nombre, peso e inclinación). Siempre se avisa. |
+   | Every character exists in the font | The original operand is rewritten. Position, font, and drawing order do not change. |
+   | The font has no space glyph | The space is emulated with an adjustment inside `TJ`. |
+   | A character is missing | The original is removed and the new text is drawn with the closest standard font (by name, weight, and slant). You are always warned. |
 
-5. **Glifos disponibles.** En una fuente incrustada como subconjunto solo cuentan los glifos que el documento ya usa, la única garantía de que existen.
-6. **Form XObjects compartidos.** Un encabezado o pie reutilizado en varias páginas se clona antes de editarlo para no alterar las demás.
+5. **Available glyphs.** In an embedded subset font, only glyphs already used in the document are counted, because those are the only ones known to exist in the font.
+6. **Shared Form XObjects.** A header or footer reused across pages is cloned before editing so the other pages stay unchanged.
 
-Medición sobre 45 PDFs reales (facturas, estados de cuenta, permisos, reportes y material académico): 44,620 de 44,637 líneas se reescriben con su propia fuente. Las 17 restantes contienen un carácter que su fuente no incluye o no traen tabla de caracteres, y el editor las sustituye con aviso o las marca como no editables.
+Measured on 45 real PDFs (invoices, bank statements, permits, reports, and course material): 44,620 of 44,637 lines can be rewritten in their own font. The remaining 17 contain a character their font does not include, or use a font with no character table, and the editor substitutes the font and warns you, or marks those lines as not editable.
 
-## Arquitectura
-
-```
-index.html            Página y mapa de importaciones
-styles.css            Estilos, con tema claro y oscuro según el sistema
-scripts/vendor.mjs    Copia pdf.js y empaqueta pdf-lib y fontkit en vendor/
-src/core/             Motor sin DOM, probado en Node
-  tokenizer.js          Operadores, operandos y rangos de bytes
-  interp.js             Estado gráfico y de texto, imágenes, vectores y Form XObjects
-  fonts.js              ToUnicode, codificaciones, anchos y codificación inversa
-  analyze.js            Documento completo y agrupación en líneas
-  edit.js               Edición en sitio, sustitución, imágenes, censura y commit
-  inspect.js            Datos del Inspector
-  pdfutil.js            Utilidades sobre los objetos de pdf-lib
-src/app/              Interfaz
-  main.js               Herramientas, acciones, atajos y descarga
-  doc.js                Documento de trabajo e historial
-  viewer.js             Render con pdf.js y capas interactivas
-  panels.js             Propiedades, Inspector y miniaturas
-  objects.js            Objetos nuevos: modelo, DOM e incorporación al PDF
-  dom.js, icons.js      Ayudas de DOM e iconos
-test/                 Pruebas del motor y generador de PDFs sintéticos
-```
+## Architecture
 
 ```
-PDF (bytes) ──> pdf-lib ──> analyzeDocument ──> líneas, imágenes, vectores
-     ^                                                   |
-     |                                                   v
-  guardar <── EditSession.commit() <── acciones <── capas sobre el render de pdf.js
+index.html            Page and import map
+styles.css            Styles, with light and dark themes that follow the system
+scripts/vendor.mjs    Copies pdf.js and bundles pdf-lib and fontkit into vendor/
+src/core/             DOM-free engine, tested in Node
+  tokenizer.js          Operators, operands, and byte ranges
+  interp.js             Graphics and text state, images, vectors, and Form XObjects
+  fonts.js              ToUnicode, encodings, widths, and reverse encoding
+  analyze.js            Whole document and grouping into lines
+  edit.js               In-place editing, substitution, images, redaction, and commit
+  inspect.js            Inspector data
+  pdfutil.js            Helpers over pdf-lib objects, and keyed messages
+src/app/              Interface
+  main.js               Tools, actions, shortcuts, and download
+  i18n.js               English and Spanish strings
+  doc.js                Working document and history
+  viewer.js             Rendering with pdf.js and interactive layers
+  panels.js             Properties, Inspector, and thumbnails
+  objects.js            New objects: model, DOM, and merging into the PDF
+  dom.js, icons.js      DOM helpers and icons
+test/                 Engine tests and a synthetic PDF generator
 ```
 
-Cada cambio se aplica con `EditSession`, se guarda, se recarga el documento y se reanaliza, así que lo que ves es siempre el PDF real. Los objetos nuevos viven aparte, en coordenadas de vista, y se dibujan en el archivo solo al descargar.
+```
+PDF (bytes) ──> pdf-lib ──> analyzeDocument ──> lines, images, vectors
+     ^                                                  |
+     |                                                  v
+   save  <── EditSession.commit() <── actions <── layers over the pdf.js render
+```
 
-## Pruebas
+Every change goes through `EditSession` and is saved. The editor then reloads and reanalyzes the document, so what you see is always the real PDF. New objects live separately, in view coordinates, and are drawn into the file only when you download.
+
+## Tests
 
 ```bash
-pnpm run corpus     # genera PDFs sintéticos en test/corpus (requiere Brave en macOS y Arial del sistema)
-pnpm test           # edición y comparación contra pdf.js
-pnpm run coverage   # mide cuántas líneas de tus PDFs se reescriben con su propia fuente
+pnpm run corpus     # generates synthetic PDFs in test/corpus (needs Brave on macOS and the system Arial)
+pnpm test           # languages, editing, and comparison against pdf.js
+pnpm run coverage   # measures how many lines of your PDFs can be rewritten in their own font
 ```
 
-| Archivo | Verifica |
+| File | Verifies |
 | --- | --- |
-| `test/edit.test.mjs` | Edición en sitio y con sustitución, fuentes sin espacio, mover y borrar, imágenes, Form XObject compartido, censura por glifo y de formularios. |
-| `test/oracle.mjs` | El texto decodificado coincide con el de pdf.js, usado como referencia. |
-| `test/coverage.mjs` | Cobertura de fuente propia sobre PDFs reales. Se ejecuta en local y no envía nada. |
-| `test/inspect.test.mjs` | Imprime el resultado del Inspector para revisarlo a mano. |
+| `test/i18n.test.mjs` | Both languages have the same keys and variables, and every key used in the code exists. |
+| `test/edit.test.mjs` | In-place editing and font substitution, fonts without a space glyph, moving and deleting, images, a shared Form XObject, and redaction of glyphs and form fields. |
+| `test/oracle.mjs` | The decoded text matches pdf.js, which is used as the reference. |
+| `test/coverage.mjs` | The share of text lines in real PDFs that can be rewritten in their original font. It runs locally and sends nothing anywhere. |
+| `test/inspect.test.mjs` | Prints the Inspector output for a manual check. |
 
-Los PDFs de `test/corpus` son sintéticos. Los PDFs personales no se versionan: `.gitignore` excluye todos los `*.pdf`.
+The PDFs in `test/corpus` are synthetic. Personal PDFs are never versioned: `.gitignore` excludes every `*.pdf`.
 
-## Privacidad y seguridad
+## Privacy and security
 
-- El PDF no sale del navegador. No hay servidor, analítica ni peticiones externas en ejecución.
-- El texto que viene del documento (contenido, metadatos, nombres de campo, direcciones) entra al DOM con `textContent`. `innerHTML` solo se usa con iconos y etiquetas estáticas del código.
-- Las direcciones de enlace se validan al crearlas y al descargar: solo `https`, `http`, `mailto` y `tel`. Los enlaces que ya trae un PDF se listan como texto y no son clicables.
-- La censura elimina contenido del archivo. Antes de compartir un documento sensible, comprueba el resultado con una búsqueda de texto.
-- `window.app`, útil para depurar, solo existe en `localhost` y en dominios `.test`.
+- The PDF never leaves the browser. There is no server, analytics, or external request at runtime.
+- Text that comes from the document (content, metadata, field names, addresses) enters the DOM through `textContent`. `innerHTML` is only used with static icons and labels from the code itself.
+- Link addresses are validated when created and again on download: only `https`, `http`, `mailto`, and `tel`. Links already in a PDF are listed as text and are not clickable.
+- Redaction removes the supported content from the file. Partially covered images may only be hidden. Inspect the downloaded PDF and search its text before sharing a sensitive document.
+- `window.app`, handy for debugging, only exists on `localhost` and `.test` domains.
 
-## Limitaciones
+## Limitations
 
-- **PDF cifrado:** se abre en solo lectura, porque pdf-lib no descifra.
-- **Alineación:** el texto nuevo empieza donde empezaba el original. No se conserva la alineación centrada ni a la derecha.
-- **Texto más largo:** puede pisar lo que sigue en la línea. El editor lo avisa.
-- **Type3 y CMaps CJK predefinidos:** se listan, no se editan.
-- **Texto invisible de OCR:** se detecta y queda en solo lectura.
-- **Firmas digitales con certificado:** modificar el PDF las invalida.
-- **Escaneos:** no hay OCR. Se puede añadir texto, imágenes y marcas.
-- **Censura de imágenes:** una imagen cubierta solo en parte no se recorta.
-- **Alfabetos no latinos en texto nuevo:** las fuentes estándar cubren WinAnsi. Carga una TTF u OTF para otros.
-- **Páginas con objetos nuevos:** al girar o reordenar, los objetos se incorporan antes al PDF.
+- **Encrypted PDFs:** they open read-only, because pdf-lib cannot decrypt.
+- **Alignment:** new text starts where the original started. Centered and right alignment are not preserved.
+- **Longer text:** it can overlap what follows on the line. The editor warns you.
+- **Type3 and predefined CJK CMaps:** they are listed but not edited.
+- **Invisible OCR text:** it is detected and kept read-only.
+- **Certificate-based digital signatures:** modifying the PDF invalidates them.
+- **Scans:** there is no OCR. You can add text, images, and marks.
+- **Image redaction:** images that aren't almost completely covered remain in the PDF, even if masked.
+- **New text outside WinAnsi:** the standard fonts are limited to WinAnsi. Load a TTF or OTF font to use other characters.
+- **Pages with new objects:** when you rotate or reorder, the objects are merged into the PDF first.
 
-## Solución de problemas
+## Troubleshooting
 
-| Síntoma | Causa probable | Qué hacer |
+| Symptom | Likely cause | What to do |
 | --- | --- | --- |
-| Página en blanco y error de MIME | El servidor no entrega `.mjs` como JavaScript | Usa otro servidor o configura el tipo MIME. |
-| Error al importar `/vendor/...` | Falta generar `vendor/` | `pnpm install && pnpm run vendor`. |
-| El texto editado cambia de fuente | La fuente incrustada no tiene ese carácter | Es lo esperado y se avisa. Carga una TTF u OTF equivalente. |
-| Un texto no se deja editar | Fuente Type3, sin tabla de caracteres o texto invisible | El motivo aparece al pasar el cursor y en el panel derecho. |
-| No aparece *Fuentes del sistema* | Contexto no seguro o navegador sin la API | Abre por `https://` o `localhost`, o carga la fuente a mano. |
-| El navegador rechaza `https://` en un `.test` | Certificado local sin confianza en ese navegador | Confía en el certificado de tu servidor local o usa `http://`. |
-| El PDF se abre pero no se edita | Está cifrado | Quítale el cifrado con la herramienta que lo creó. |
+| Blank page and a MIME error | The server does not deliver `.mjs` as JavaScript | Use another server or configure the MIME type. |
+| Import error for `/vendor/...` | `vendor/` has not been generated | Run `pnpm install && pnpm run vendor`. |
+| Edited text changes font | The embedded font does not have that character | The editor warns you when this happens. Load an equivalent TTF or OTF font to include more characters. |
+| Some text can't be edited | Type3 font, no character table, or invisible text | The reason shows on hover and in the right panel. |
+| *System fonts* does not appear | Insecure context or a browser without the API | Open over HTTPS or on `localhost`, or load the font manually. |
+| The browser rejects `https://` on a `.test` domain | The local certificate is not trusted in that browser | Trust your local server's certificate or use `http://`. |
+| The PDF opens but cannot be edited | It is encrypted | Remove the encryption with the tool that created it. |
 
-## Dependencias
+## Dependencies
 
-| Paquete | Uso | Licencia |
+| Package | Use | License |
 | --- | --- | --- |
-| [pdf.js](https://github.com/mozilla/pdf.js) (`pdfjs-dist`) | Render y referencia de pruebas | Apache-2.0 |
-| [pdf-lib](https://github.com/Hopding/pdf-lib) | Estructura del PDF | MIT |
-| [@pdf-lib/fontkit](https://github.com/Hopding/fontkit) | Incrustar fuentes TTF y OTF | MIT |
-| [@pdf-lib/standard-fonts](https://github.com/Hopding/standard-fonts) | Métricas y codificaciones estándar | MIT |
-| [esbuild](https://esbuild.github.io) | Empaquetado de `vendor/` (solo desarrollo) | MIT |
+| [pdf.js](https://github.com/mozilla/pdf.js) (`pdfjs-dist`) | Rendering and test reference | Apache-2.0 |
+| [pdf-lib](https://github.com/Hopding/pdf-lib) | PDF structure | MIT |
+| [@pdf-lib/fontkit](https://github.com/Hopding/fontkit) | Embedding TTF and OTF fonts | MIT |
+| [@pdf-lib/standard-fonts](https://github.com/Hopding/standard-fonts) | Standard font metrics and encodings | MIT |
+| [esbuild](https://esbuild.github.io) | Bundling `vendor/` (development only) | MIT |
 
-## Licencia
+## License
 
-Sin licencia definida por ahora. Mientras no se publique una, rigen los derechos de autor por defecto.
+No license has been set yet. Until one is published, default copyright applies.
 
-## Autor
+## Author
 
 **Eduardo Maldonado**, [www.emac.dev](https://www.emac.dev)

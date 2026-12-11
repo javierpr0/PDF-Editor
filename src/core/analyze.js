@@ -1,6 +1,6 @@
 // Análisis de documento: por página, líneas de texto editables, imágenes, vectores.
 import { createAnalysis, interpret } from './interp.js';
-import { PDFDict, PDFArray, PDFStream, PDFRef, IDENT, dget, resolve, streamBytes, arrNums, N } from './pdfutil.js';
+import { PDFDict, PDFArray, PDFStream, PDFRef, IDENT, dget, resolve, streamBytes, arrNums, N, msg } from './pdfutil.js';
 
 /** Bytes del content stream de una página (todos los streams concatenados). */
 export function pageContentBytes(doc, page) {
@@ -92,8 +92,8 @@ function buildLine(l, pageIndex, i) {
     bbox: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
     renderMode: first.renderMode, inst: first.inst,
     editable: !first.font.readonly && first.renderMode !== 3 && !text.includes('\uFFFD'),
-    reason: first.font.readonly ? first.font.reason : first.renderMode === 3 ? 'Texto invisible (capa OCR)'
-      : text.includes('\uFFFD') ? 'La fuente no trae tabla de caracteres (ToUnicode): no se puede editar con seguridad' : null,
+    reason: first.font.readonly ? first.font.reason : first.renderMode === 3 ? msg('reason.ocr')
+      : text.includes('\uFFFD') ? msg('reason.noUnicode') : null,
   };
 }
 

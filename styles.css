@@ -117,7 +117,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .page .ov { position: absolute; inset: 0; overflow: hidden; }
 .page .ov.draw { cursor: crosshair; }
 .page .ov.textmode { cursor: text; }
-.page.loading::after { content: "Cargando página..."; position: absolute; inset: 0; display: grid; place-items: center; color: #888; }
+.page.loading::after { content: var(--loading-text, ""); position: absolute; inset: 0; display: grid; place-items: center; color: #888; }
 
 /* Contenido detectado (azul) y seleccionado (acento) */
 .hit { position: absolute; border: 1px solid transparent; transform-origin: 0 0; cursor: text; border-radius: 1px; }
