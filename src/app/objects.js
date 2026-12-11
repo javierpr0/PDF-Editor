@@ -132,7 +132,10 @@ export function buildObjectEl(o, z, assets) {
       el.style.opacity = o.opacity;
       break;
     case 'whiteout': el.style.background = o.fill; break;
-    case 'redact': el.style.background = o.fill; break;
+    case 'redact':
+      if (o.fill) el.style.background = o.fill;
+      else el.classList.add('nofill');
+      break;
     case 'image': {
       const a = assets.get(o.assetId);
       if (a) {
@@ -307,7 +310,7 @@ export async function bakeObjects(lib, items, assets, viewports, customFonts = [
         page.drawRectangle({ x: rx, y: ry, width: rw, height: rh, color: rgb(...hexToRgb(o.fill)), opacity: o.opacity, blendMode: BlendMode.Multiply });
         break;
       case 'whiteout': case 'redact':
-        page.drawRectangle({ x: rx, y: ry, width: rw, height: rh, color: rgb(...hexToRgb(o.fill)) });
+        if (o.fill) page.drawRectangle({ x: rx, y: ry, width: rw, height: rh, color: rgb(...hexToRgb(o.fill)) });
         break;
       case 'link': {
         if (!/^(https?:|mailto:|tel:)/i.test(o.url || '')) { warnings.push('Un enlace con dirección no válida no se incluyó.'); break; }

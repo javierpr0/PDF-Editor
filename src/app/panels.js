@@ -188,8 +188,14 @@ export class Panels {
       el.append(range('opacity', 'Opacidad', 0.1, 1, 0.05));
     }
     if (o.type === 'highlight') el.append(color('fill', 'Color'), range('opacity', 'Intensidad', 0.2, 1, 0.05));
-    if (o.type === 'whiteout') el.append(color('fill', 'Color'));
-    if (o.type === 'redact') el.append(h('div', { class: 'note' }, 'Al descargar se eliminan del PDF el texto cubierto, las anotaciones y campos de formulario bajo el área y las imágenes casi totalmente cubiertas. Una imagen cubierta solo en parte se conserva debajo del negro.'));
+    const eyedropper = () => h('button', { class: 'btn small', title: 'Toma el color de un punto de la página', on: { click: () => app.pickColor((hex) => { o.fill = hex; commit(); this.renderProps(); }) } }, 'Cuentagotas');
+    if (o.type === 'whiteout') el.append(color('fill', 'Color'), h('div', { class: 'row' }, eyedropper()));
+    if (o.type === 'redact') {
+      el.append(this._row('Relleno', h('input', { type: 'checkbox', checked: !!o.fill, on: { change: (e) => { o.fill = e.target.checked ? '#000000' : ''; commit(); this.renderProps(); } } }), h('span', { class: 'muted' }, o.fill ? 'Pintar el área' : 'Solo borrar el contenido')));
+      if (o.fill) el.append(color('fill', 'Color'), h('div', { class: 'row' }, eyedropper()));
+      el.append(h('div', { class: 'note' }, 'Al descargar se eliminan del PDF el texto cubierto, las anotaciones y campos de formulario bajo el área y las imágenes casi totalmente cubiertas.'));
+      el.append(h('div', { class: 'note warn' }, 'Lo que forma parte de una imagen más grande, como un logotipo en el fondo, no se borra: solo lo tapa el relleno. Usa el cuentagotas para igualar el color del fondo.'));
+    }
     if (o.type === 'image') el.append(range('opacity', 'Opacidad', 0.1, 1, 0.05));
     if (o.type === 'link') {
       el.append(this._row('Dirección', h('input', { type: 'text', value: o.url, on: { input: (e) => { o.url = e.target.value; }, change: () => commit() } })));

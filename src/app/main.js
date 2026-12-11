@@ -85,6 +85,11 @@ app.select = (sel) => {
   app.panels.showTab('props');
 };
 
+app.pickColor = (cb) => {
+  app.viewer.startPick(cb);
+  app.toast('Haz clic en la página para tomar ese color. Esc cancela.');
+};
+
 app.setShowDetect = (on) => {
   app.viewer.showDetect = on;
   app.viewer.pagesEl.classList.toggle('show-detect', on);
@@ -541,7 +546,7 @@ window.addEventListener('keydown', (e) => {
   if (mod && e.key.toLowerCase() === 'y' && !inField) { e.preventDefault(); app.doc.redo().catch(fail); return; }
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); if (app.doc.loaded) downloadPdf().catch(fail); return; }
   if (inField) return;
-  if (e.key === 'Escape') { if (!$('modalRoot').hidden) return; app.pendingAsset = null; app.setTool('select'); app.select(null); return; }
+  if (e.key === 'Escape') { if (!$('modalRoot').hidden) return; app.viewer.cancelPick(); app.pendingAsset = null; app.setTool('select'); app.select(null); return; }
   const sel = app.sel;
   if ((e.key === 'Delete' || e.key === 'Backspace') && sel) {
     e.preventDefault();

@@ -96,7 +96,7 @@ Si hay objetos nuevos pendientes y reorganizas páginas, se incorporan antes al 
 | Flecha | `A` | Línea con punta. |
 | Resaltar | `H` | Fusión multiplicada: el texto se sigue leyendo. |
 | Tapar | `W` | Rectángulo blanco. No elimina lo que hay debajo. |
-| Censurar | `X` | Rectángulo negro que además elimina el contenido cubierto. |
+| Censurar | `X` | Rectángulo que además elimina el contenido cubierto. El color se elige, con cuentagotas para igualar el fondo, o se deja sin relleno. |
 | Enlace | `K` | Área que abre `https`, `http`, `mailto` o `tel`. |
 
 ### Atajos

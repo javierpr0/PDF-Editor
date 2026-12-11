@@ -119,6 +119,34 @@ export class Viewer {
     }
   }
 
+  /** Cuentagotas: el siguiente clic sobre una página devuelve el color de ese píxel. */
+  startPick(cb) {
+    this.cancelPick();
+    const handler = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.cancelPick();
+      const pe = ev.target.closest?.('.page');
+      if (!pe) return;
+      const cv = this.pageEls[+pe.dataset.i].canvas;
+      const r = pe.getBoundingClientRect();
+      const x = Math.min(cv.width - 1, Math.max(0, Math.floor(((ev.clientX - r.left) / r.width) * cv.width)));
+      const y = Math.min(cv.height - 1, Math.max(0, Math.floor(((ev.clientY - r.top) / r.height) * cv.height)));
+      const d = cv.getContext('2d').getImageData(x, y, 1, 1).data;
+      cb('#' + [d[0], d[1], d[2]].map((n) => n.toString(16).padStart(2, '0')).join(''));
+    };
+    this._pick = handler;
+    this.pagesEl.classList.add('picking');
+    this.pagesEl.addEventListener('pointerdown', handler, { capture: true });
+  }
+
+  cancelPick() {
+    if (!this._pick) return;
+    this.pagesEl.removeEventListener('pointerdown', this._pick, { capture: true });
+    this.pagesEl.classList.remove('picking');
+    this._pick = null;
+  }
+
   scrollToPage(i, y = 0) {
     const p = this.pageEls[i];
     if (!p) return;

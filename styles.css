@@ -21,7 +21,7 @@
   --accent: oklch(0.87 0.18 118);
   --accent-ink: oklch(0.22 0.03 118);
   --accent-line: light-dark(oklch(0.45 0.13 135), oklch(0.84 0.17 122));
-  --accent-soft: color-mix(in oklab, var(--accent) light-dark(65%, 24%), var(--surface));
+  --accent-soft: light-dark(color-mix(in oklab, var(--accent) 65%, var(--surface)), color-mix(in oklab, var(--accent) 24%, var(--surface)));
   --detect: light-dark(oklch(0.5 0.15 250), oklch(0.78 0.11 250));
   --warn: light-dark(oklch(0.72 0.15 75), oklch(0.8 0.13 85));
   --danger: light-dark(oklch(0.52 0.2 27), oklch(0.76 0.14 25));
@@ -49,18 +49,21 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .file-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .status { color: var(--muted); font-variant-numeric: tabular-nums; }
 .tools { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; justify-content: center; overflow-x: auto; scrollbar-width: none; }
-.tsep { width: 1px; height: 26px; background: var(--line); margin: 0 6px; flex: none; }
+.tsep { width: 0; height: 26px; margin: 0 9px; flex: none; }
 .tool {
-  flex: none; min-width: 52px; height: 44px; padding: 4px 6px; border: 0; border-radius: var(--r);
+  flex: none; min-width: 52px; height: 44px; padding: 4px 6px; border: 0; border-radius: 0;
   background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   cursor: pointer; color: var(--muted); font-size: 11px; white-space: nowrap;
 }
 .tool svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.tool:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
-.tool.on { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent-line); }
+.tool:hover:not(:disabled) { color: var(--text); }
+/* herramienta activa: etiqueta en peso pleno e icono en el color del acento, sin caja ni relleno */
+.tool.on { color: var(--text); font-weight: 600; }
+.tool.on svg { color: var(--accent-line); stroke-width: 2; }
+.tool:focus-visible { outline-offset: -3px; border-radius: var(--r); }
 .tool:disabled { opacity: .4; cursor: default; }
 .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.sep { width: 1px; height: 22px; background: var(--line); margin: 0 2px; }
+.sep { width: 0; height: 22px; margin: 0 5px; }
 .btn {
   height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r);
   background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
@@ -94,7 +97,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .thumb .tb { position: absolute; top: 8px; right: 8px; display: none; gap: 2px; }
 .thumb:hover .tb, .thumb:focus-within .tb { display: flex; }
 .thumb .tb button { width: 24px; height: 24px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 4px; cursor: pointer; padding: 0; line-height: 1; display: grid; place-items: center; }
-.thumb .tb button:hover { background: var(--accent-soft); }
+.thumb .tb button:hover { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 
 .stage { position: relative; overflow: auto; background: var(--canvas-bg); outline: none; }
 .pages { padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; min-width: min-content; }
@@ -221,3 +224,6 @@ details > div { padding: 0 2px 12px; }
 @media (prefers-reduced-motion: no-preference) {
   .tool, .btn, .tab, .row input, .row select, .row textarea { transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }
 }
+
+.picking, .picking * { cursor: crosshair !important; }
+.obj.redact.nofill { border: 1.5px dashed var(--danger); background: color-mix(in oklab, var(--danger) 10%, transparent); }
