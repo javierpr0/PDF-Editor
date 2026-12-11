@@ -1,6 +1,9 @@
 # Dependencias
 node_modules/
 
+# Salida de `pnpm run build:pages`
+dist/
+
 # Generado por `pnpm run vendor` (copia de pdf.js y bundles de pdf-lib y fontkit)
 vendor/
 

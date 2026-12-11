@@ -6,6 +6,8 @@
 
 > A PDF editor that runs in the browser and rewrites text in its original font, without covering anything with white boxes.
 
+**Live demo:** [javierpr0.github.io/PDF-Editor](https://javierpr0.github.io/PDF-Editor/)
+
 It interprets each page's content, finds every line of text with its real font, size, color, and position, and writes your changes straight into the file. The PDF is read, edited, and downloaded inside the tab: it is never uploaded to a server.
 
 ## Contents
@@ -17,6 +19,7 @@ It interprets each page's content, finds every line of text with its real font, 
 - [How it keeps the original font](#how-it-keeps-the-original-font)
 - [Architecture](#architecture)
 - [Tests](#tests)
+- [Deployment](#deployment)
 - [Privacy and security](#privacy-and-security)
 - [Limitations](#limitations)
 - [Troubleshooting](#troubleshooting)
@@ -198,6 +201,12 @@ pnpm run coverage   # measures how many lines of your PDFs can be rewritten in t
 | `test/inspect.test.mjs` | Prints the Inspector output for a manual check. |
 
 The PDFs in `test/corpus` are synthetic. Personal PDFs are never versioned: `.gitignore` excludes every `*.pdf`.
+
+## Deployment
+
+The site is static and is published to GitHub Pages by `.github/workflows/pages.yml` on every push to `master`. The workflow installs the dependencies, runs `pnpm run vendor` and `pnpm run build:pages`, and publishes the `dist/` folder, so `vendor/` never has to be committed. In the repository settings, Pages must use **GitHub Actions** as its source.
+
+To build the same site locally: `pnpm run vendor && pnpm run build:pages`, then serve `dist/` with any static server.
 
 ## Privacy and security
 
