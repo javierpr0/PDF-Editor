@@ -1,0 +1,22 @@
+const P = {
+  select: '<path d="M5 3l13 8-6 1.5L9.5 19z"/>',
+  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
+  image: '<rect x="4" y="5" width="16" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.3"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>',
+  draw: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+  rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>',
+  ellipse: '<ellipse cx="12" cy="12" rx="8" ry="6"/>',
+  line: '<path d="M5 19L19 5"/>',
+  arrow: '<path d="M5 19L19 5M10 5h9v9"/>',
+  highlight: '<path d="M4 20h6M13 4l7 7-8 8-4-1-1-4z"/>',
+  whiteout: '<path d="M4 15l8-9 8 9-4 4H8z"/><path d="M8 19h12"/>',
+  redact: '<rect x="4" y="8" width="16" height="8" rx="1" fill="currentColor"/>',
+  sign: '<path d="M3 18c3-7 5-10 6.5-8S8 16 10 16s3-5 5-5 1 3 3 3h3"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  undo: '<path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)"/>',
+  redo: '<path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 12" transform="translate(0 -3)"/>',
+  rotate: '<path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/>',
+  trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',
+  copy: '<rect x="8" y="8" width="11" height="11" rx="1"/><path d="M5 15V6a1 1 0 0 1 1-1h9"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+};
+export const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[name] || ''}</svg>`;

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor PDF</title>
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "pdf-lib": "/vendor/pdf-lib.js",
+    "@pdf-lib/fontkit": "/vendor/fontkit.js",
+    "@pdf-lib/standard-fonts": "/vendor/standard-fonts.js",
+    "pdfjs": "/vendor/pdfjs/pdf.min.mjs"
+  }
+}
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Editor PDF</div>
+  <div class="file-name" id="fileName" title=""></div>
+  <nav class="tools" id="tools" aria-label="Herramientas"></nav>
+  <div class="actions">
+    <button class="btn icon" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled></button>
+    <button class="btn icon" id="redo" title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer" disabled></button>
+    <span class="sep"></span>
+    <button class="btn icon" id="zoomOut" title="Alejar" aria-label="Alejar">−</button>
+    <button class="btn zoom" id="zoomFit" title="Ajustar al ancho">100%</button>
+    <button class="btn icon" id="zoomIn" title="Acercar" aria-label="Acercar">+</button>
+    <span class="sep"></span>
+    <button class="btn" id="openBtn">Abrir</button>
+    <button class="btn primary" id="saveBtn" disabled>Descargar PDF</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="rail" id="rail" aria-label="Páginas">
+    <div class="rail-head"><span>Páginas</span><span id="pageCount" class="muted"></span></div>
+    <div class="rail-actions" id="railActions"></div>
+    <div class="thumbs" id="thumbs"></div>
+  </aside>
+
+  <main class="stage" id="stage" tabindex="-1">
+    <div class="empty" id="empty">
+      <div class="empty-card">
+        <h1>Abre un PDF para editarlo</h1>
+        <p>Cambia textos conservando su fuente, mueve o borra imágenes, rellena formularios, firma y reorganiza páginas. El archivo se procesa en este navegador y no se sube a ningún servidor.</p>
+        <div class="empty-actions">
+          <button class="btn primary big" id="openBtn2">Elegir archivo</button>
+          <span class="muted">o suelta un PDF en esta ventana</span>
+        </div>
+      </div>
+    </div>
+    <div class="pages" id="pages" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <aside class="side" id="side" aria-label="Panel">
+    <div class="tabs" role="tablist">
+      <button role="tab" class="tab on" data-tab="props">Propiedades</button>
+      <button role="tab" class="tab" data-tab="inspect">Inspector</button>
+    </div>
+    <div class="panel" id="panel-props"></div>
+    <div class="panel" id="panel-inspect" hidden></div>
+  </aside>
+</div>
+
+<div class="dropveil" id="dropveil" hidden>Suelta el PDF para abrirlo</div>
+<div class="modal-root" id="modalRoot" hidden></div>
+<input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
+<input type="file" id="imageInput" accept="image/png,image/jpeg" hidden>
+<input type="file" id="mergeInput" accept="application/pdf,.pdf" hidden>
+<input type="file" id="fontInput" accept=".ttf,.otf" hidden>
+
+<script type="module" src="src/app/main.js"></script>
+</body>
+</html>

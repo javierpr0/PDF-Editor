@@ -1,0 +1,29 @@
+# Dependencias
+node_modules/
+
+# Generado por `pnpm run vendor` (copia de pdf.js y bundles de pdf-lib y fontkit)
+vendor/
+
+# PDFs de prueba generados por `pnpm run corpus`
+test/corpus/*.pdf
+
+# Salidas temporales de las pruebas y registros
+*.log
+.tmp/
+
+# Sistema operativo y editores
+.DS_Store
+.idea/
+.vscode/
+
+# Configuración local de Claude Code
+.claude/
+CLAUDE.local.md
+
+# Variables de entorno
+.env
+.env.*
+
+# PDFs personales: nunca al repositorio (los de prueba se generan con make-corpus.mjs)
+*.pdf
+!test/corpus/.gitkeep
