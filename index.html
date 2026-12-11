@@ -18,8 +18,10 @@
 </head>
 <body>
 <header class="topbar">
+  <button class="btn small only-narrow" id="railToggle" aria-label="Mostrar páginas" aria-expanded="false">Páginas</button>
   <div class="brand">Editor PDF</div>
   <div class="file-name" id="fileName" title=""></div>
+  <span class="status" id="status" role="status" aria-live="polite"></span>
   <nav class="tools" id="tools" aria-label="Herramientas"></nav>
   <div class="actions">
     <button class="btn icon" id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled></button>
@@ -29,6 +31,7 @@
     <button class="btn zoom" id="zoomFit" title="Ajustar al ancho">100%</button>
     <button class="btn icon" id="zoomIn" title="Acercar" aria-label="Acercar">+</button>
     <span class="sep"></span>
+    <button class="btn small only-narrow" id="sideToggle" aria-label="Mostrar panel" aria-expanded="false">Panel</button>
     <button class="btn" id="openBtn">Abrir</button>
     <button class="btn primary" id="saveBtn" disabled>Descargar PDF</button>
   </div>
@@ -45,10 +48,10 @@
     <div class="empty" id="empty">
       <div class="empty-card">
         <h1>Abre un PDF para editarlo</h1>
-        <p>Cambia textos conservando su fuente, mueve o borra imágenes, rellena formularios, firma y reorganiza páginas. El archivo se procesa en este navegador y no se sube a ningún servidor.</p>
+        <p>Al abrirlo verás qué textos, imágenes y campos se pueden cambiar, y con qué fuente está escrito cada texto. El archivo se procesa en este navegador y no se sube a ningún servidor.</p>
         <div class="empty-actions">
           <button class="btn primary big" id="openBtn2">Elegir archivo</button>
-          <span class="muted">o suelta un PDF en esta ventana</span>
+          <span class="muted">o suéltalo aquí</span>
         </div>
       </div>
     </div>

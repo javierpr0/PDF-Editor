@@ -18,7 +18,7 @@ const TOOLS = [
 const store = { items: [], assets: new Map() };
 const app = {
   store, assets: store.assets, tool: 'select', sel: null, pendingAsset: null,
-  style: { color: '#c2410c', width: 2, fill: '#ffe600', fillOn: false, highlight: '#ffe600', font: 'Helvetica', fontSize: 14 },
+  style: { color: '#d00000', width: 2, fill: '#ffe600', fillOn: false, highlight: '#ffe600', font: 'Helvetica', fontSize: 14 },
 };
 app.doc = new DocController(store);
 app.viewer = new Viewer(app);
@@ -36,7 +36,10 @@ app.toast = (msg, ms = 4200) => {
   toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 };
 const fail = (e) => { console.error(e); app.toast(e?.message || String(e), 6000); };
-const busy = (on) => { document.body.style.cursor = on ? 'progress' : ''; };
+const busy = (on, msg = 'Aplicando cambio') => {
+  document.body.style.cursor = on ? 'progress' : '';
+  $('status').textContent = on ? `${msg}...` : '';
+};
 
 function modal(title, body, actions) {
   const root = $('modalRoot');
@@ -51,10 +54,13 @@ function modal(title, body, actions) {
 
 // ---------------------------------------------------------------- barra de herramientas
 const toolsEl = $('tools');
+// grupos: editar | insertar | dibujo | marcado | enlace
+const GROUP_END = new Set(['select', 'sign', 'arrow', 'redact']);
 for (const [id, label, key] of TOOLS) {
   const b = h('button', { class: 'tool', dataset: { tool: id }, title: `${label} (${key})`, innerHTML: icon(id === 'sign' ? 'sign' : id) + `<span>${label}</span>` });
   b.addEventListener('click', () => app.setTool(id));
   toolsEl.append(b);
+  if (GROUP_END.has(id)) toolsEl.append(h('span', { class: 'tsep', 'aria-hidden': 'true' }));
 }
 $('undo').innerHTML = icon('undo');
 $('redo').innerHTML = icon('redo');
@@ -106,7 +112,7 @@ app.focusImage = (page, idx) => {
 async function openFile(file) {
   if (!file) return;
   if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { app.toast('Ese archivo no es un PDF'); return; }
-  busy(true);
+  busy(true, 'Abriendo');
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     await app.doc.open(bytes, file.name);
@@ -512,7 +518,7 @@ async function exportBytes() {
   return copy.save({ useObjectStreams: false });
 }
 async function downloadPdf() {
-  busy(true);
+  busy(true, 'Preparando el PDF');
   try {
     const bytes = await exportBytes();
     const name = app.doc.name.replace(/\.pdf$/i, '') + '-editado.pdf';
@@ -558,6 +564,17 @@ window.addEventListener('keydown', (e) => {
   const t = TOOLS.find(([, , k]) => k.toLowerCase() === e.key.toLowerCase());
   if (t && app.doc.loaded) app.setTool(t[0]);
 });
+
+for (const [btn, cls] of [['railToggle', 'show-rail'], ['sideToggle', 'show-side']]) {
+  $(btn).addEventListener('click', () => {
+    const shell = document.querySelector('.shell');
+    const on = !shell.classList.contains(cls);
+    shell.classList.remove('show-rail', 'show-side');
+    if (on) shell.classList.add(cls);
+    $('railToggle').setAttribute('aria-expanded', String(shell.classList.contains('show-rail')));
+    $('sideToggle').setAttribute('aria-expanded', String(shell.classList.contains('show-side')));
+  });
+}
 
 window.addEventListener('resize', () => { if (app.doc.loaded && app.viewer.zoom === 0) app.viewer.fitWidth(); });
 if (/^(localhost|127\.0\.0\.1|.*\.test)$/.test(location.hostname)) window.app = app; // solo para depurar en desarrollo

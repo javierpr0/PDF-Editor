@@ -30,11 +30,11 @@ export function createObject(type, page, x, y, w = 0, h = 0, extra = {}) {
   const base = { id: newId(), type, page, x, y, w, h };
   const defaults = {
     text: { text: 'Texto', size: 14, color: '#111111', font: 'Helvetica', bold: false, italic: false },
-    rect: { stroke: '#c2410c', fill: '', width: 2, opacity: 1 },
-    ellipse: { stroke: '#c2410c', fill: '', width: 2, opacity: 1 },
-    line: { stroke: '#c2410c', width: 2, p1: [0, 0], p2: [w, h], opacity: 1 },
-    arrow: { stroke: '#c2410c', width: 2, p1: [0, 0], p2: [w, h], opacity: 1 },
-    draw: { stroke: '#c2410c', width: 2, pts: [], opacity: 1 },
+    rect: { stroke: '#d00000', fill: '', width: 2, opacity: 1 },
+    ellipse: { stroke: '#d00000', fill: '', width: 2, opacity: 1 },
+    line: { stroke: '#d00000', width: 2, p1: [0, 0], p2: [w, h], opacity: 1 },
+    arrow: { stroke: '#d00000', width: 2, p1: [0, 0], p2: [w, h], opacity: 1 },
+    draw: { stroke: '#d00000', width: 2, pts: [], opacity: 1 },
     highlight: { fill: '#ffe600', opacity: 1 },
     whiteout: { fill: '#ffffff' },
     redact: { fill: '#000000' },
@@ -145,11 +145,9 @@ export function buildObjectEl(o, z, assets) {
       break;
     }
     case 'link': {
-      el.style.border = '1.5px dashed #2563eb';
-      el.style.background = 'rgba(37,99,235,.08)';
       const t = document.createElement('span');
+      t.className = 'tag';
       t.textContent = 'Enlace';
-      Object.assign(t.style, { position: 'absolute', left: '2px', top: '0', fontSize: '10px', color: '#1d4ed8', pointerEvents: 'none' });
       el.appendChild(t);
       break;
     }
